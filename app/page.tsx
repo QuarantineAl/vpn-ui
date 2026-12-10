@@ -1,5 +1,6 @@
 // The Profiles page: every VPN profile on this server.
 import { Plus } from 'lucide-react';
+import { AutoRefresh } from '../components/AutoRefresh';
 import { ProfilesTable } from '../components/ProfilesTable';
 import { StatusStrip } from '../components/StatusStrip';
 import { LinkButton, Notice } from '../components/ui';
@@ -29,6 +30,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
   return (
     <main className="page">
+      {/* Who's connected and whether the VPN is on, kept current. */}
+      <AutoRefresh />
       <header className="page-header">
         <h1 className="page-title">
           Profiles

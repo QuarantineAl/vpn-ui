@@ -5,6 +5,8 @@ import { Provider } from '@quarantineal/ui';
 import { VpnApiError } from '../lib/vpnApi';
 
 vi.mock('../lib/identity', () => ({ requireEmail: vi.fn(async () => 'ops@example.com') }));
+// The page keeps itself current with router.refresh(); there's no app router here.
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('../lib/vpnApi', async (orig) => ({
   ...(await orig<typeof import('../lib/vpnApi')>()),
   listProfiles: vi.fn(),
