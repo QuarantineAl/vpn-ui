@@ -12,17 +12,19 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 26.13.1
+          node-version: 26
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm test
       - run: npm run build
       - name: Build image
         run: docker build --secret id=npm,env=NODE_AUTH_TOKEN -t vpn-ui:ci .
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Smoke test
         run: scripts/smoke.sh vpn-ui:ci

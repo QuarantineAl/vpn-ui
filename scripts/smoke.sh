@@ -23,9 +23,8 @@ cleanup() {
 }
 trap cleanup EXIT
 
-check() { # check <description> <status: 0 = ok>
-  if [ "$2" -eq 0 ]; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi
-}
+ok() { echo "ok   $1"; }
+bad() { echo "FAIL $1"; fail=1; }
 
 docker volume create "$VOL" >/dev/null
 docker run -d --name "$SIDECAR" \
@@ -54,19 +53,33 @@ for _ in $(seq 1 50); do
   sleep 0.2
 done
 
-code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+code() { curl -s -o /dev/null -w '%{http_code}' "$@" || true; }
 EMAIL='X-Forwarded-Email: smoke@test'
+# SMOKE_BREAK=1 makes one check wrong on purpose, to see that failures are reported.
+WANT_PROFILE=ops-laptop
+[ -n "${SMOKE_BREAK:-}" ] && WANT_PROFILE=no-such-profile
 
-[ "$(code "$URL/healthz")" = 200 ]; check "/healthz returns 200" $?
-[ "$(code "$URL/")" = 403 ]; check "/ without the header returns 403" $?
-[ "$(code -H "$EMAIL" "$URL/")" = 200 ]; check "/ with the header returns 200" $?
-curl -s -H "$EMAIL" "$URL/" | grep -q 'ops-laptop'; check "/ lists a canned profile" $?
-curl -s -D - -o /dev/null -H "$EMAIL" "$URL/new" | grep -qi '^cache-control:.*no-store'; check "/new sends cache-control: no-store" $?
-docker exec "$SIDECAR" grep -q '"op":"list"' /run/quarantine-vpn/api.sock.log; check "engine received the list request" $?
-if docker logs "$APP" 2>&1 | grep -Eq 'EROFS|read-only file system'; then check "no read-only file system errors in logs" 1; else check "no read-only file system errors in logs" 0; fi
+# Each check records ok or FAIL and the script carries on; the exit code comes at the end.
+if [ "$(code "$URL/healthz")" = 200 ]; then ok "/healthz returns 200"; else bad "/healthz returns 200"; fi
+if [ "$(code "$URL/")" = 403 ]; then ok "/ without the header returns 403"; else bad "/ without the header returns 403"; fi
+if [ "$(code -H "$EMAIL" "$URL/")" = 200 ]; then ok "/ with the header returns 200"; else bad "/ with the header returns 200"; fi
+
+# Capture first, then match: grep -q on a pipe can end curl early and fail under pipefail.
+body=$(curl -s -H "$EMAIL" "$URL/" || true)
+if grep -q "$WANT_PROFILE" <<<"$body"; then ok "/ lists a canned profile"; else bad "/ lists a canned profile"; fi
+headers=$(curl -s -D - -o /dev/null -H "$EMAIL" "$URL/new" || true)
+if grep -qi '^cache-control:.*no-store' <<<"$headers"; then ok "/new sends cache-control: no-store"; else bad "/new sends cache-control: no-store"; fi
+
+# The page load above must have asked the engine for the list.
+enginelog=$(docker exec "$SIDECAR" cat /run/quarantine-vpn/api.sock.log 2>/dev/null || true)
+if grep -q '"op":"list"' <<<"$enginelog"; then ok "engine received a list request"; else bad "engine received a list request"; fi
+
+applogs=$(docker logs "$APP" 2>&1 || true)
+if grep -Eq 'EROFS|read-only file system' <<<"$applogs"; then bad "no read-only file system errors in logs"; else ok "no read-only file system errors in logs"; fi
 
 if [ "$fail" -ne 0 ]; then
-  echo "--- app logs"; docker logs "$APP" 2>&1 | tail -30
+  echo "--- app logs"; tail -30 <<<"$applogs"
+  echo "--- engine log"; echo "$enginelog"
   echo "smoke: FAILED"; exit 1
 fi
 echo "smoke: all passed"

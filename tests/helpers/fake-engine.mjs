@@ -52,7 +52,13 @@ createServer((c) => {
     if (!buf.includes('\n')) return;
     let reply;
     try {
-      if (logFile) appendFileSync(logFile, buf.split('\n')[0] + '\n');
+      if (logFile) {
+        try {
+          appendFileSync(logFile, buf.split('\n')[0] + '\n');
+        } catch {
+          // A logging problem must not change the reply.
+        }
+      }
       reply = answer(JSON.parse(buf.split('\n')[0]));
     } catch {
       reply = { ok: false, code: 'bad_request', error: 'not JSON' };
