@@ -1,6 +1,7 @@
 'use client';
 // The profile list. A real <table> on wide screens; under 640 px the CSS
 // (app/globals.css, "profiles") turns each row into a card with the same fields.
+import { useEffect, useRef, useState } from 'react';
 import { Badge, Text } from '@quarantineal/ui';
 import { humanAge, humanBytes } from '../lib/format';
 import type { Profile } from '../lib/vpnApi';
@@ -14,6 +15,8 @@ export function ProfilesTable({
   profiles: Profile[];
   now?: number;
 }) {
+  const scrolls = useScrollsSideways();
+
   if (profiles.length === 0) {
     return (
       <div className="empty">
@@ -31,7 +34,14 @@ export function ProfilesTable({
   }
 
   return (
-    <div className="profiles" role="region" aria-labelledby="profiles-caption" tabIndex={0}>
+    // Keyboard users can scroll it only when there is something to scroll.
+    <div
+      className="profiles"
+      role="region"
+      aria-labelledby="profiles-caption"
+      ref={scrolls.ref}
+      tabIndex={scrolls.value ? 0 : undefined}
+    >
       <table>
         <caption id="profiles-caption" className="visually-hidden">
           VPN profiles
@@ -84,4 +94,21 @@ export function ProfilesTable({
       </table>
     </div>
   );
+}
+
+// True while the element is wider inside than it is on screen.
+function useScrollsSideways() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [value, setValue] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const check = () => setValue(el.scrollWidth > el.clientWidth);
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    check();
+    return () => observer.disconnect();
+  }, []);
+  return { ref, value };
 }

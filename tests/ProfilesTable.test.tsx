@@ -71,3 +71,8 @@ test('an empty list says so and links to /new', () => {
   const links = screen.getAllByRole('link');
   expect(links.some((a) => a.getAttribute('href') === '/new')).toBe(true);
 });
+
+test('the list is not a tab stop when nothing scrolls', () => {
+  show([alice]);
+  expect(screen.getByRole('region').hasAttribute('tabindex')).toBe(false);
+});

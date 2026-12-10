@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { humanAge, humanBytes } from '../lib/format';
 
-test('humanBytes uses the same steps as the CLI', () => {
+test('humanBytes gives the brief\'s examples', () => {
   expect(humanBytes(0)).toBe('0B');
   expect(humanBytes(512)).toBe('512B');
   expect(humanBytes(1024)).toBe('1KiB');

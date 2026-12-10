@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Provider } from '@quarantineal/ui';
 import { VpnApiError, type Profile } from '../lib/vpnApi';
 
+vi.mock('../lib/leave', () => ({ leaveTo: vi.fn() }));
 vi.mock('../lib/identity', () => ({ requireEmail: vi.fn(async () => 'ops@example.com') }));
 vi.mock('../lib/vpnApi', async (orig) => ({
   ...(await orig<typeof import('../lib/vpnApi')>()),
@@ -11,6 +12,8 @@ vi.mock('../lib/vpnApi', async (orig) => ({
 }));
 
 const { addProfile } = await import('../lib/vpnApi');
+const { leaveTo } = await import('../lib/leave');
+const { renderToString } = await import('react-dom/server');
 const { createProfile } = await import('../app/new/actions');
 const { NewProfileForm } = await import('../components/NewProfileForm');
 const { ProfileShownOnce } = await import('../components/ProfileShownOnce');
@@ -179,4 +182,59 @@ test('ProfileShownOnce links back to the list', () => {
     </Provider>,
   );
   expect(screen.getByRole('link', { name: 'Back to profiles' }).getAttribute('href')).toBe('/');
+});
+
+// ---- the key must not come back ----
+
+function showOnce() {
+  URL.createObjectURL = vi.fn(() => 'blob:fake');
+  URL.revokeObjectURL = vi.fn();
+  return render(
+    <Provider>
+      <ProfileShownOnce name="alice" config={CONFIG} qrSvg="<svg></svg>" />
+    </Provider>,
+  );
+}
+
+test('Back to profiles replaces the history entry, so Back cannot return to it', () => {
+  showOnce();
+  const back = screen.getByRole('link', { name: 'Back to profiles' });
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true });
+  act(() => {
+    back.dispatchEvent(click);
+  });
+  expect(click.defaultPrevented).toBe(true);
+  expect(leaveTo).toHaveBeenCalledWith('/');
+});
+
+test('a page restored from the back/forward cache no longer shows the profile', () => {
+  const { container } = showOnce();
+  expect(container.querySelector('pre')?.textContent).toBe(CONFIG);
+  act(() => {
+    const ev = new Event('pageshow') as PageTransitionEvent;
+    Object.defineProperty(ev, 'persisted', { value: true });
+    window.dispatchEvent(ev);
+  });
+  expect(container.querySelector('pre')).toBeNull();
+  expect(container.textContent).not.toContain('PrivateKey');
+  expect(screen.queryByRole('link', { name: /Download/ })).toBeNull();
+});
+
+test('leaving the page clears the profile first', () => {
+  const { container } = showOnce();
+  act(() => {
+    window.dispatchEvent(new Event('pagehide'));
+  });
+  expect(container.textContent).not.toContain('PrivateKey');
+});
+
+test('without JavaScript there is no dead Download link', () => {
+  const html = renderToString(
+    <Provider>
+      <ProfileShownOnce name="alice" config={CONFIG} qrSvg="<svg></svg>" />
+    </Provider>,
+  );
+  expect(html).toContain('PrivateKey');
+  expect(html).not.toContain('Download alice.conf');
+  expect(html).not.toContain('download=');
 });

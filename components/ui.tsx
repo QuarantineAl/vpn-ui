@@ -2,7 +2,7 @@
 // Small building blocks shared by the pages. They wrap the toolkit
 // (@quarantineal/ui), which only works in client components.
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { MouseEventHandler, ReactNode } from 'react';
 import { Button, Card, Text } from '@quarantineal/ui';
 
 // A link that looks like a toolkit button. Navigation stays a real <a>.
@@ -12,6 +12,7 @@ export function LinkButton({
   variant = 'primary',
   label,
   plain = false,
+  onClick,
 }: {
   href: string;
   children: string;
@@ -20,8 +21,9 @@ export function LinkButton({
   label?: string;
   // A full page load instead of Next's client-side navigation.
   plain?: boolean;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
-  const anchor = plain ? <a href={href} /> : <Link href={href} />;
+  const anchor = plain ? <a href={href} onClick={onClick} /> : <Link href={href} onClick={onClick} />;
   return (
     <Button variant={variant} render={anchor} role="link" aria-label={label} className="press">
       {children}
@@ -49,13 +51,13 @@ export function Notice({
   children,
 }: {
   tone?: 'info' | 'success' | 'warning' | 'error';
-  children: ReactNode;
+  children: string;
 }) {
   const border = { info: '$hairline', success: '$success', warning: '$warning', error: '$danger' }[tone];
   return (
     <Card borderColor={border as '$hairline'} padding="$4" role={tone === 'error' ? 'alert' : 'status'}>
       <Text render="p" margin={0}>
-        <RichText text={String(children)} />
+        <RichText text={children} />
       </Text>
     </Card>
   );

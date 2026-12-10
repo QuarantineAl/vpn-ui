@@ -85,7 +85,6 @@ a { color: var(--accent); }
 }
 
 .profiles {
-  container: profiles / inline-size;
   overflow-x: auto;
   max-inline-size: 100%;
   border: 1px solid var(--hairline);
@@ -118,8 +117,9 @@ a { color: var(--accent); }
 .profiles .by { display: block; overflow-wrap: anywhere; }
 .profiles .actions { text-align: end; }
 
-/* Narrow: one card per profile, same fields, labels from data-label. */
-@container profiles (width < 640px) {
+/* Phones (below 640 px wide): one card per profile, same fields, labels from data-label. */
+@media (width < 640px) {
+  .profiles { border: 0; border-radius: 0; overflow-x: visible; }
   .profiles table,
   .profiles tbody,
   .profiles tr,
@@ -127,7 +127,7 @@ a { color: var(--accent); }
   .profiles td { display: block; }
   .profiles thead { display: none; }
   .profiles caption { position: absolute; }
-  .profiles tbody { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
+  .profiles tbody { display: flex; flex-direction: column; gap: 0.75rem; }
   .profiles tr {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -155,12 +155,6 @@ a { color: var(--accent); }
   .profiles .actions { grid-column: 1 / -1; display: flex; }
   .profiles .actions > * { flex: 1; }
 }
-/* On narrow screens the wrapper itself is just a column of cards. */
-@media (width < 672px) {
-  .profiles { border: 0; border-radius: 0; overflow-x: visible; }
-  .profiles tbody { padding: 0; }
-}
-
 
 /* ---- Forms ---- */
 

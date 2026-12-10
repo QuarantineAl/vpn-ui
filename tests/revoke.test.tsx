@@ -55,9 +55,11 @@ test('an unknown name says so', async () => {
   expect(screen.queryByRole('button', { name: 'Revoke' })).toBeNull();
 });
 
-test('an encoded name is shown decoded', async () => {
-  await show('no%20such');
-  screen.getByText('No profile named no such');
+test('something that is not a profile name is not echoed', async () => {
+  await show('no%20such%3Cb%3E');
+  screen.getByText('No profile with that name');
+  expect(screen.queryByText(/no such/)).toBeNull();
+  expect(listProfiles).not.toHaveBeenCalled();
 });
 
 test('the engine being down gets a clear message', async () => {
