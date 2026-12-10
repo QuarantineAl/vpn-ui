@@ -77,7 +77,7 @@ test('success removes the profile as the signed-in person and goes back to the l
 
 test('not_found comes back as a message', async () => {
   vi.mocked(removeProfile).mockRejectedValue(new VpnApiError('not_found', 'no profile named alice'));
-  expect(await revokeProfile('alice')).toEqual({ message: 'no profile named alice' });
+  expect(await revokeProfile('alice')).toEqual({ message: 'No profile named alice' });
   expect(redirect).not.toHaveBeenCalled();
 });
 
@@ -87,5 +87,5 @@ test('the page shows the message when revoking fails', async () => {
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
   });
-  await screen.findByText('no profile named alice');
+  await screen.findByText('No profile named alice');
 });

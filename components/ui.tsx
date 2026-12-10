@@ -3,7 +3,8 @@
 // (@quarantineal/ui), which only works in client components.
 import Link from 'next/link';
 import type { MouseEventHandler, ReactNode } from 'react';
-import { Button, Card, Text } from '@quarantineal/ui';
+import { Badge, Button, Card, Text } from '@quarantineal/ui';
+import type { Kind } from '../lib/vpnApi';
 
 // A link that looks like a toolkit button. Navigation stays a real <a>.
 export function LinkButton({
@@ -77,5 +78,15 @@ export function Muted({ children }: { children: ReactNode }) {
     <Text variant="bodySm" render="p" margin={0}>
       {children}
     </Text>
+  );
+}
+
+// A profile's kind as a small label that hugs its text. Full access gets the
+// toolkit's accent tone; internet-only gets a neutral gray one.
+export function KindBadge({ kind }: { kind: Kind }) {
+  return (
+    <span className="kind">
+      {kind === 'full' ? <Badge>{kind}</Badge> : <span className="kind-neutral">{kind}</span>}
+    </span>
   );
 }

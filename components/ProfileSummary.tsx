@@ -1,7 +1,8 @@
 'use client';
 // A profile's kind and address, for the revoke confirm page.
-import { Badge, Card } from '@quarantineal/ui';
+import { Card } from '@quarantineal/ui';
 import type { Profile } from '../lib/vpnApi';
+import { KindBadge } from './ui';
 
 export function ProfileSummary({ profile }: { profile: Profile }) {
   return (
@@ -10,7 +11,7 @@ export function ProfileSummary({ profile }: { profile: Profile }) {
         <div>
           <dt>Kind</dt>
           <dd>
-            <Badge>{profile.kind}</Badge>
+            <KindBadge kind={profile.kind} />
           </dd>
         </div>
         <div>

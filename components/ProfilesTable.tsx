@@ -2,10 +2,10 @@
 // The profile list. A real <table> on wide screens; under 640 px the CSS
 // (app/globals.css, "profiles") turns each row into a card with the same fields.
 import { useEffect, useRef, useState } from 'react';
-import { Badge, Text } from '@quarantineal/ui';
+import { Text } from '@quarantineal/ui';
 import { humanAge, humanBytes } from '../lib/format';
 import type { Profile } from '../lib/vpnApi';
-import { LinkButton } from './ui';
+import { KindBadge, LinkButton } from './ui';
 
 export function ProfilesTable({
   profiles,
@@ -67,14 +67,16 @@ export function ProfilesTable({
                 {p.name}
               </th>
               <td data-label="Kind">
-                <Badge>{p.kind}</Badge>
+                <KindBadge kind={p.kind} />
               </td>
               <td data-label="Address" className="mono">
                 {p.address}
               </td>
               <td data-label="Created">
                 <span className="nowrap">{p.created_at.slice(0, 10)}</span>
-                <span className="muted by">by {p.created_by}</span>
+                <span className="muted by">
+                  by <span className="email">{p.created_by}</span>
+                </span>
               </td>
               <td data-label="Last seen">{humanAge(p.last_handshake, now)}</td>
               <td data-label="In" className="num">

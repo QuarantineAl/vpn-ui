@@ -1,8 +1,8 @@
 /* Page layout. Colors come from the toolkit theme (--ink, --canvas, ...),
-   which switches with the device's light/dark setting. */
+   pinned to light for now (dark mode is a later follow-up). */
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
@@ -74,6 +74,21 @@ a { color: var(--accent); }
 
 /* ---- Profiles list ---- */
 
+/* Kind label: a row, so it is as wide as its text, not its column. */
+.kind { display: flex; }
+.kind-neutral {
+  padding: 0.25rem 0.5rem;
+  border-radius: 999px;
+  background: var(--canvasSoft);
+  color: var(--inkMute);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+
 .empty {
   display: flex;
   flex-direction: column;
@@ -114,7 +129,8 @@ a { color: var(--accent); }
 }
 .profiles .name { font-weight: 600; }
 .profiles .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.profiles .by { display: block; overflow-wrap: anywhere; }
+.profiles .by { display: block; }
+.profiles .email { overflow-wrap: anywhere; } /* only the email wraps, "by" stays with it */
 .profiles .actions { text-align: end; }
 
 /* Phones (below 640 px wide): one card per profile, same fields, labels from data-label. */

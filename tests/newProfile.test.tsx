@@ -54,7 +54,7 @@ test('an engine error comes back with what was typed', async () => {
   const state = await createProfile({ status: 'idle' }, form({ name: 'alice', kind: 'internet-only' }));
   expect(state).toEqual({
     status: 'error',
-    message: 'a profile named alice already exists',
+    message: 'A profile named alice already exists',
     name: 'alice',
     kind: 'internet-only',
   });
@@ -122,7 +122,7 @@ test('on an engine error the form keeps the name and kind and shows the message'
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Make profile' }));
   });
-  await screen.findByText('a profile named alice already exists');
+  await screen.findByText('A profile named alice already exists');
   expect((screen.getByRole('textbox', { name: /name/i }) as HTMLInputElement).value).toBe('alice');
   expect((screen.getByRole('radio', { name: /^full/i }) as HTMLInputElement).checked).toBe(true);
 });

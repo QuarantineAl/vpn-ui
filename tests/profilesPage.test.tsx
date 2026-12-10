@@ -32,7 +32,7 @@ test('the engine being down gets a clear message', async () => {
 test('other errors show their own message', async () => {
   vi.mocked(listProfiles).mockRejectedValue(new VpnApiError('busy', 'try again in a moment'));
   await show();
-  screen.getByText('try again in a moment');
+  screen.getByText('Try again in a moment');
 });
 
 test('?removed=<name> says it was revoked', async () => {

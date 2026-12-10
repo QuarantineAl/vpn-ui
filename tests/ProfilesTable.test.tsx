@@ -22,7 +22,7 @@ const alice: Profile = {
 const bob: Profile = {
   name: 'bob-phone',
   kind: 'internet-only',
-  address: '10.67.128.2',
+  address: '10.67.0.128',
   created_at: '2026-12-02T08:00:00Z',
   created_by: 'bob@example.com',
   last_handshake: null,
@@ -46,7 +46,7 @@ test('each row shows every field', () => {
   r.getByText('full');
   r.getByText('10.67.0.2');
   r.getByText('2026-12-01');
-  r.getByText('by ops@example.com');
+  r.getByText('ops@example.com');
   r.getByText('5m ago');
   r.getByText('29KiB');
   r.getByText('1.5MiB');

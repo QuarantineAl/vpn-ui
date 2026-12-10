@@ -71,14 +71,14 @@ export function NewProfileForm() {
           <input type="radio" name="kind" value="internet-only" defaultChecked={kind === 'internet-only'} />
           <span>
             <span className="choice-title">Internet only</span>
-            <span className="muted">Internet traffic goes through the VPN. Nothing on the server is reachable.</span>
+            <span className="muted">The internet and your organization&apos;s websites. Nothing else on the server.</span>
           </span>
         </label>
         <label className="choice">
           <input type="radio" name="kind" value="full" defaultChecked={kind === 'full'} />
           <span>
             <span className="choice-title">Full</span>
-            <span className="muted">The internet and the server&apos;s internal services, like the database.</span>
+            <span className="muted">Also the server&apos;s internal services, like the database, and the network the server is on.</span>
           </span>
         </label>
       </fieldset>

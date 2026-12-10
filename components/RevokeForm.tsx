@@ -20,7 +20,16 @@ export function RevokeForm({ name }: { name: string }) {
     >
       {state?.message && <Notice tone="error">{state.message}</Notice>}
       <div className="form-actions">
-        <Button render="button" type="submit" disabled={pending} className="press">
+        {/* Danger colors from the toolkit tokens, so it doesn't look like the usual primary action. */}
+        <Button
+          render="button"
+          type="submit"
+          disabled={pending}
+          className="press"
+          backgroundColor="$danger"
+          borderColor="$danger"
+          pressStyle={{ backgroundColor: '$danger', borderColor: '$danger' }}
+        >
           {pending ? 'Revoking…' : 'Revoke'}
         </Button>
         <LinkButton href="/" variant="secondary">
