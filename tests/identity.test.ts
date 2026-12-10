@@ -62,6 +62,7 @@ test('proxy answers 403 for / and /new without the header', async () => {
     expect(html).toContain("You don't have access");
     expect(html).toContain('vpn-ui:admin');
     expect(html).toContain('href="/oauth2/sign_out"');
+    expect(html).toContain('prefers-color-scheme:dark'); // follows the browser's dark setting
   }
 });
 

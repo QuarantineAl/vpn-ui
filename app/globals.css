@@ -1,10 +1,75 @@
-/* Page layout and look. Colors come only from the toolkit theme (--ink,
-   --canvas, --accent, ...), pinned to light for now (dark mode is a later
-   follow-up). The one extra color is --surface: white cards on the canvas. */
+/* Page layout and look. Light or dark follows the browser
+   (prefers-color-scheme), in CSS only, so nothing flashes on load.
+
+   The colors are the toolkit's own tokens (@quarantineal/design-tokens,
+   `light` and `dark`), copied here as custom properties. They are set on
+   :root and again on .app: the toolkit Provider puts its light theme's
+   variables on a wrapper around .app, and declaring them on .app itself is
+   what makes ours win inside the page. Extra roles, made from the tokens:
+   --surface (cards: white in light, a raised dark in dark), --surface-soft
+   (a soft fill on a card), --field-border (input edges, 3:1 or more). */
+
+:root,
+.app {
+  color-scheme: light dark;
+  --primary: #141312;
+  --primaryPress: #2b2a28;
+  --primarySoft: #f2f1ef;
+  --onPrimary: #fbfbfa;
+  --ink: #141312;
+  --inkMute: #6b6a67;
+  --canvas: #fbfbfa;
+  --canvasSoft: #f2f1ef;
+  --hairline: #e5e3df;
+  --accent: #2f5a86;
+  --accentSoft: #e4edf5;
+  --danger: #9f2f2d;
+  --dangerSoft: #fdebec;
+  --success: #346538;
+  --successSoft: #edf3ec;
+  --warning: #956400;
+  --warningSoft: #fbf3db;
+
+  --surface: #fff;
+  --surface-soft: var(--canvasSoft);
+  /* 3.27:1 on --surface (3.16:1 on --canvas). */
+  --field-border: color-mix(in srgb, var(--inkMute) 70%, var(--hairline));
+  /* QR codes stay dark on white in both themes: scanners expect that. */
+  --qr-paper: #fff;
+  /* The logo's tile edge (brand mark, see components/BrandMark.tsx). */
+  --mark-edge: #2b2a28;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  .app {
+    --primary: #f2f1ef;
+    --primaryPress: #d8d6d1;
+    --primarySoft: #232220;
+    --onPrimary: #141312;
+    --ink: #f2f1ef;
+    --inkMute: #a5a39d;
+    --canvas: #171614;
+    --canvasSoft: #201f1c;
+    --hairline: #333230;
+    --accent: #6fa0d4;
+    --accentSoft: #1d2a35;
+    --danger: #e0726f;
+    --dangerSoft: #3a211f;
+    --success: #6fa876;
+    --successSoft: #1e2e1f;
+    --warning: #d9a53d;
+    --warningSoft: #332a16;
+
+    --surface: #201f1c;
+    --surface-soft: color-mix(in srgb, var(--ink) 7%, var(--surface));
+    /* 3.62:1 on --surface (3.97:1 on --canvas). */
+    --field-border: color-mix(in srgb, var(--inkMute) 60%, var(--hairline));
+    --mark-edge: #3d3b38;
+  }
+}
 
 :root {
-  color-scheme: light;
-  --surface: #fff;
   --radius: 12px;
   --radius-sm: 8px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -15,6 +80,8 @@
 @media (width >= 640px) {
   :root { --gutter: 2rem; }
 }
+
+html { background: var(--canvas); }
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -89,7 +156,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   font-weight: 600;
   text-decoration: none;
 }
-.brand-icon { color: var(--accent); flex: none; }
+.brand-mark { flex: none; display: block; }
 .brand-host {
   min-inline-size: 0;
   overflow: hidden;
@@ -215,7 +282,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
 @media (hover: hover) and (pointer: fine) {
   .btn { transition: transform 160ms var(--ease-out), background-color 150ms ease; }
   .btn-primary:hover:not(:disabled) { background: var(--primaryPress); }
-  .btn-secondary:hover:not(:disabled) { background: var(--canvasSoft); }
+  .btn-secondary:hover:not(:disabled) { background: var(--surface-soft); }
   .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 88%, var(--ink)); }
   .btn-quiet-danger:hover { background: var(--dangerSoft); }
 }
@@ -255,7 +322,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   white-space: nowrap;
 }
 .pill-full { background: var(--accentSoft); color: var(--accent); }
-.pill-internet { background: var(--canvasSoft); color: var(--inkMute); }
+.pill-internet { background: var(--surface-soft); color: var(--inkMute); }
 
 .dot {
   display: inline-block;
@@ -341,7 +408,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
 .profiles tbody tr:last-child > * { border-block-end: 0; }
 .profiles thead th {
   padding-block: 0.5rem;
-  background: var(--canvasSoft);
+  background: var(--surface-soft);
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--inkMute);
@@ -367,13 +434,14 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
 
 @media (hover: hover) and (pointer: fine) {
   .profiles tbody tr { transition: background-color 150ms ease; }
-  .profiles tbody tr:hover { background: var(--canvasSoft); }
+  .profiles tbody tr:hover { background: var(--surface-soft); }
 }
 
-/* Phones (below 640 px wide): the same table, laid out as one list.
+/* Below 1024 px wide (where the full table would need to scroll sideways):
+   the same table, laid out as one list. This is the only place that width is used.
    Line 1: dot, name, kind. Line 2: address · last seen. Line 3: created.
    Line 4: traffic, with Revoke at the bottom right. */
-@media (width < 640px) {
+@media (width < 1024px) {
   .profiles { overflow-x: visible; }
   .profiles table,
   .profiles tbody,
@@ -423,7 +491,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   font-size: max(1rem, 1em); /* 16px+ stops iOS zooming in */
   min-block-size: 44px;
   padding: 0.5rem 0.75rem;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
@@ -477,7 +545,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   inline-size: 2.25rem;
   block-size: 2.25rem;
   border-radius: var(--radius-sm);
-  background: var(--canvasSoft);
+  background: var(--surface-soft);
   color: var(--inkMute);
   transition: background-color 150ms ease, color 150ms ease;
 }
@@ -569,7 +637,14 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   align-items: center;
   gap: 0.5rem;
 }
-.qr { inline-size: 100%; max-inline-size: 18rem; }
+.qr {
+  inline-size: 100%;
+  max-inline-size: 18rem;
+  /* The code's own white quiet zone; in dark it is a white tile on the dark card. */
+  background: var(--qr-paper);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
 .qr svg { display: block; inline-size: 100%; block-size: auto; }
 
 .steps {
@@ -643,7 +718,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   margin: 0;
   padding: 0.75rem 1rem;
   border-block-start: 1px solid var(--hairline);
-  background: var(--canvasSoft);
+  background: var(--surface-soft);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -660,7 +735,7 @@ a { color: var(--accent); text-underline-offset: 0.2em; }
   margin: 0;
   padding: 0.75rem 1rem;
   border-radius: var(--radius-sm);
-  background: var(--canvasSoft);
+  background: var(--surface-soft);
 }
 .summary dt { font-size: 0.8125rem; font-weight: 500; color: var(--inkMute); margin-block-end: 0.125rem; }
 .summary dd { margin: 0; min-inline-size: 0; }

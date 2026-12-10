@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="VPN">
+  <style>
+    .tile { fill: #141312; }
+    .edge { fill: none; stroke: #2b2a28; stroke-width: 1; }
+    .glyph { fill: none; stroke: #fbfbfa; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .core { fill: #6fa0d4; }
+    @media (prefers-color-scheme: dark) {
+      .edge { stroke: #3d3b38; }
+    }
+  </style>
+  <rect class="tile" x="0" y="0" width="64" height="64" rx="15"/>
+  <rect class="edge" x="0.5" y="0.5" width="63" height="63" rx="14.5"/>
+  <!-- shield -->
+  <path class="glyph" d="M32 12 L48 18 V31 C48 41.5 41 48.5 32 52 C23 48.5 16 41.5 16 31 V18 Z"/>
+  <!-- tunnel: two arcs closing in on a lit core -->
+  <path class="glyph" d="M24.5 34.5 A9 9 0 0 1 39.5 34.5" stroke-width="3.2"/>
+  <circle class="core" cx="32" cy="37" r="3.6"/>
+</svg>

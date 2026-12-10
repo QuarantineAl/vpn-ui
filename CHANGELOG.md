@@ -2,7 +2,7 @@
 
 ## 0.1.1
 
-A cleaner, more polished look: app bar, VPN status, online dots, setup steps, copy button.
+A cleaner, more polished look: app bar, VPN status, online dots, setup steps, copy button. Follows the browser's light or dark setting; new logo.
 
 ## 0.1.0
 

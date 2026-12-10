@@ -1,6 +1,5 @@
 // The bar at the top of every page: what this is, which server, who is signed in.
-import { ShieldCheck } from 'lucide-react';
-import { Icon } from './ui';
+import { BrandMark } from './BrandMark';
 
 export function AppBar({ email, host }: { email: string | null; host: string }) {
   return (
@@ -8,7 +7,7 @@ export function AppBar({ email, host }: { email: string | null; host: string }) 
       <div className="appbar-inner">
         {/* A full page load, so leaving a just-made profile wipes it (see ProfileShownOnce). */}
         <a href="/" className="brand">
-          <Icon icon={ShieldCheck} size={20} className="brand-icon" />
+          <BrandMark />
           <span className="brand-name">VPN</span>
         </a>
         {host && <span className="brand-host">{host}</span>}

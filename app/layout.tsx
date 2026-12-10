@@ -13,7 +13,12 @@ export const metadata = { title: 'VPN' };
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  colorScheme: 'light',
+  // Light or dark follows the browser; see app/globals.css.
+  colorScheme: 'light dark',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fbfbfa' },
+    { media: '(prefers-color-scheme: dark)', color: '#171614' },
+  ],
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
