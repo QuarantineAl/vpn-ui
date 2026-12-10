@@ -1,4 +1,4 @@
-// Turns an engine error into the sentence we show people.
+// Turns an engine error into the sentence we show people. Server only.
 import { VpnApiError } from './vpnApi';
 
 export const UNAVAILABLE_MESSAGE =
@@ -10,6 +10,3 @@ export function errorMessage(err: unknown): string {
   }
   return 'Something went wrong.';
 }
-
-// Profile names, as the engine allows them.
-export const NAME_PATTERN = /^[a-z0-9-]{1,32}$/;

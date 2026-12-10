@@ -2,7 +2,8 @@
 import { ProfilesTable } from '../components/ProfilesTable';
 import { LinkButton, Muted, Notice, PageHeader } from '../components/ui';
 import { requireEmail } from '../lib/identity';
-import { errorMessage, NAME_PATTERN } from '../lib/messages';
+import { errorMessage } from '../lib/messages';
+import { NAME_PATTERN } from '../lib/names';
 import { listProfiles, type Profile } from '../lib/vpnApi';
 
 // Always ask the engine; never serve an old list.

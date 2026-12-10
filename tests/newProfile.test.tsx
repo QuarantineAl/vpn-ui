@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { Provider } from '@quarantineal/ui';
+import { VpnApiError, type Profile } from '../lib/vpnApi';
+
+vi.mock('../lib/identity', () => ({ requireEmail: vi.fn(async () => 'ops@example.com') }));
+vi.mock('../lib/vpnApi', async (orig) => ({
+  ...(await orig<typeof import('../lib/vpnApi')>()),
+  addProfile: vi.fn(),
+}));
+
+const { addProfile } = await import('../lib/vpnApi');
+const { createProfile } = await import('../app/new/actions');
+const { NewProfileForm } = await import('../components/NewProfileForm');
+const { ProfileShownOnce } = await import('../components/ProfileShownOnce');
+
+const CONFIG = '[Interface]\nPrivateKey = secret=\nAddress = 10.67.0.9/32\n\n[Peer]\nEndpoint = vpn.example.com:51820\n';
+const PROFILE: Profile = {
+  name: 'alice',
+  kind: 'full',
+  address: '10.67.0.9',
+  created_at: '2026-12-10T10:00:00Z',
+  created_by: 'ops@example.com',
+  last_handshake: null,
+  rx_bytes: 0,
+  tx_bytes: 0,
+};
+
+function form(fields: Record<string, string>) {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  return f;
+}
+
+beforeEach(() => {
+  vi.mocked(addProfile).mockReset();
+});
+afterEach(cleanup);
+
+// ---- the server action ----
+
+test('sends the signed-in email as `by`', async () => {
+  vi.mocked(addProfile).mockResolvedValue({ profile: PROFILE, config: CONFIG });
+  await createProfile({ status: 'idle' }, form({ name: 'alice', kind: 'full' }));
+  expect(addProfile).toHaveBeenCalledWith('alice', 'full', 'ops@example.com');
+});
+
+test('an engine error comes back with what was typed', async () => {
+  vi.mocked(addProfile).mockRejectedValue(new VpnApiError('exists', 'a profile named alice already exists'));
+  const state = await createProfile({ status: 'idle' }, form({ name: 'alice', kind: 'internet-only' }));
+  expect(state).toEqual({
+    status: 'error',
+    message: 'a profile named alice already exists',
+    name: 'alice',
+    kind: 'internet-only',
+  });
+});
+
+test('a missing or unknown kind is refused before calling the engine', async () => {
+  const missing = await createProfile({ status: 'idle' }, form({ name: 'alice' }));
+  const unknown = await createProfile({ status: 'idle' }, form({ name: 'alice', kind: 'everything' }));
+  expect(missing.status).toBe('error');
+  expect(unknown.status).toBe('error');
+  expect(addProfile).not.toHaveBeenCalled();
+});
+
+test('success gives the config and a QR code SVG', async () => {
+  vi.mocked(addProfile).mockResolvedValue({ profile: PROFILE, config: CONFIG });
+  const state = await createProfile({ status: 'idle' }, form({ name: 'alice', kind: 'full' }));
+  expect(state.status).toBe('done');
+  if (state.status !== 'done') return;
+  expect(state.name).toBe('alice');
+  expect(state.config).toBe(CONFIG);
+  expect(state.qrSvg.startsWith('<svg')).toBe(true);
+});
+
+// ---- the form ----
+
+function showForm() {
+  return render(
+    <Provider>
+      <NewProfileForm />
+    </Provider>,
+  );
+}
+
+test('the form picks internet-only by default', () => {
+  showForm();
+  expect((screen.getByRole('radio', { name: /internet only/i }) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByRole('radio', { name: /^full/i }) as HTMLInputElement).checked).toBe(false);
+});
+
+test('the name field suits phone keyboards', () => {
+  showForm();
+  const name = screen.getByRole('textbox', { name: /name/i });
+  expect(name.getAttribute('autocapitalize')).toBe('none');
+  expect(name.getAttribute('autocorrect')).toBe('off');
+  expect(name.getAttribute('spellcheck')).toBe('false');
+  expect(name.getAttribute('inputmode')).toBe('text');
+  screen.getByText('a-z, 0-9 and -, up to 32 characters');
+});
+
+test('a bad name is caught before sending', async () => {
+  showForm();
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'Alice Laptop' } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Make profile' }));
+  });
+  expect(screen.getByRole('textbox', { name: /name/i }).getAttribute('aria-invalid')).toBe('true');
+  expect(addProfile).not.toHaveBeenCalled();
+});
+
+test('on an engine error the form keeps the name and kind and shows the message', async () => {
+  vi.mocked(addProfile).mockRejectedValue(new VpnApiError('exists', 'a profile named alice already exists'));
+  showForm();
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'alice' } });
+  fireEvent.click(screen.getByRole('radio', { name: /^full/i }));
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Make profile' }));
+  });
+  await screen.findByText('a profile named alice already exists');
+  expect((screen.getByRole('textbox', { name: /name/i }) as HTMLInputElement).value).toBe('alice');
+  expect((screen.getByRole('radio', { name: /^full/i }) as HTMLInputElement).checked).toBe(true);
+});
+
+test('on success the form is replaced by the profile, shown once', async () => {
+  vi.mocked(addProfile).mockResolvedValue({ profile: PROFILE, config: CONFIG });
+  URL.createObjectURL = vi.fn(() => 'blob:fake');
+  URL.revokeObjectURL = vi.fn();
+  showForm();
+  fireEvent.change(screen.getByRole('textbox', { name: /name/i }), { target: { value: 'alice' } });
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Make profile' }));
+  });
+  await screen.findByText('This is the only time this profile is shown.');
+  expect(screen.queryByRole('textbox', { name: /name/i })).toBeNull();
+});
+
+// ---- shown once ----
+
+test('ProfileShownOnce shows the QR, the text and a download', async () => {
+  let blob: Blob | undefined;
+  URL.createObjectURL = vi.fn((b: Blob) => {
+    blob = b;
+    return 'blob:fake';
+  });
+  URL.revokeObjectURL = vi.fn();
+  const { container } = render(
+    <Provider>
+      <ProfileShownOnce name="alice" config={CONFIG} qrSvg='<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>' />
+    </Provider>,
+  );
+  expect(screen.getByRole('img', { name: /QR code/ }).querySelector('svg')).not.toBeNull();
+  expect(container.querySelector('pre')?.textContent).toBe(CONFIG);
+  const download = screen.getByRole('link', { name: /Download alice\.conf/ });
+  expect(download.getAttribute('download')).toBe('alice.conf');
+  await waitFor(() => expect(download.getAttribute('href')).toBe('blob:fake'));
+  expect(await blob!.text()).toBe(CONFIG);
+});
+
+test('ProfileShownOnce says it is shown only once', () => {
+  URL.createObjectURL = vi.fn(() => 'blob:fake');
+  URL.revokeObjectURL = vi.fn();
+  render(
+    <Provider>
+      <ProfileShownOnce name="alice" config={CONFIG} qrSvg="<svg></svg>" />
+    </Provider>,
+  );
+  screen.getByText('This is the only time this profile is shown.');
+});
+
+test('ProfileShownOnce links back to the list', () => {
+  URL.createObjectURL = vi.fn(() => 'blob:fake');
+  URL.revokeObjectURL = vi.fn();
+  render(
+    <Provider>
+      <ProfileShownOnce name="alice" config={CONFIG} qrSvg="<svg></svg>" />
+    </Provider>,
+  );
+  expect(screen.getByRole('link', { name: 'Back to profiles' }).getAttribute('href')).toBe('/');
+});

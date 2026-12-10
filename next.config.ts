@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
     '@quarantineal/icons',
     '@quarantineal/design-tokens',
   ],
+  // The New profile page shows a private key once; browsers must not keep it.
+  async headers() {
+    return [{ source: '/new', headers: [{ key: 'Cache-Control', value: 'no-store' }] }];
+  },
   turbopack: {
     resolveAlias: { 'react-native': 'react-native-web' },
     resolveExtensions: [

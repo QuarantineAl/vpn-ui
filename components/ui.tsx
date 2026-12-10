@@ -44,10 +44,16 @@ export function PageHeader({ title, action, children }: { title: string; action?
 }
 
 // A boxed message. `error` is announced right away; the others politely.
-export function Notice({ tone = 'info', children }: { tone?: 'info' | 'success' | 'error'; children: ReactNode }) {
-  const border = tone === 'error' ? '$danger' : tone === 'success' ? '$success' : '$hairline';
+export function Notice({
+  tone = 'info',
+  children,
+}: {
+  tone?: 'info' | 'success' | 'warning' | 'error';
+  children: ReactNode;
+}) {
+  const border = { info: '$hairline', success: '$success', warning: '$warning', error: '$danger' }[tone];
   return (
-    <Card borderColor={border} padding="$4" role={tone === 'error' ? 'alert' : 'status'}>
+    <Card borderColor={border as '$hairline'} padding="$4" role={tone === 'error' ? 'alert' : 'status'}>
       <Text render="p" margin={0}>
         <RichText text={String(children)} />
       </Text>
