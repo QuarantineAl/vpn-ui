@@ -37,8 +37,7 @@ export class VpnApiError extends Error {
 
 const DEFAULT_SOCKET = '/run/quarantine-vpn/api.sock';
 const DEFAULT_TIMEOUT_MS = 10000;
-const WRITE_CHUNK = 4096;
-const WRITE_PAUSE_MS = 2;
+const MAX_REQUEST_BYTES = 65536; // the engine's limit
 const CONNECT_ERRORS = new Set(['ENOENT', 'ECONNREFUSED', 'EACCES']);
 
 const unavailable = () => new VpnApiError('unavailable', "The VPN service isn't answering.");
@@ -49,6 +48,12 @@ export function callVpnApi(
 ): Promise<Record<string, unknown>> {
   const path = opts.socketPath ?? process.env.VPN_API_SOCKET ?? DEFAULT_SOCKET;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  // Our requests are tiny, so this only happens on a bug. Refuse before connecting.
+  const payload = Buffer.from(JSON.stringify(request) + '\n', 'utf8');
+  if (payload.length > MAX_REQUEST_BYTES) {
+    return Promise.reject(new VpnApiError('bad_request', 'request too large'));
+  }
 
   return new Promise((resolve, reject) => {
     let buf = '';
@@ -91,18 +96,9 @@ export function callVpnApi(
     // Decode as UTF-8 across chunks, so a split multi-byte character is safe.
     socket.setEncoding('utf8');
     socket.on('connect', () => {
-      // Write in small pieces and pause briefly between them. If
-      // the engine rejects us and hangs up mid-write, its reply is read
-      // before the next write fails. (One big write would lose the reply.)
-      const payload = Buffer.from(JSON.stringify(request) + '\n', 'utf8');
-      let offset = 0;
-      const next = () => {
-        if (done || offset >= payload.length) return;
-        const piece = payload.subarray(offset, offset + WRITE_CHUNK);
-        offset += WRITE_CHUNK;
-        socket.write(piece, () => setTimeout(next, WRITE_PAUSE_MS));
-      };
-      next();
+      // A write error (engine hung up) is not a failure by itself: its
+      // reply may already be on the way, so we wait for 'close' and use it.
+      socket.write(payload);
     });
     socket.on('data', (chunk) => {
       buf += chunk;

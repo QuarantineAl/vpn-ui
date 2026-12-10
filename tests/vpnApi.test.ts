@@ -111,16 +111,27 @@ test('a reply that is not JSON is internal', async () => {
   await expectCode(callVpnApi({ op: 'list' }, { socketPath: sock }), 'internal');
 });
 
-test('still returns the engine reply when the write fails first', async () => {
-  await serve((c) => {
-    c.once('data', () => {
-      // Close fully, like the real engine, so the client's write fails.
-      c.write('{"ok":false,"code":"bad_request","error":"too long"}\n', () => c.destroy());
-    });
+test('an oversized request is refused before connecting', async () => {
+  let connections = 0;
+  await serve(() => {
+    connections++;
   });
   const big = { op: 'add', name: 'x'.repeat(70000), kind: 'full', by: 'a@b.test' };
   const err = await expectCode(callVpnApi(big, { socketPath: sock }), 'bad_request');
-  expect(err.message).toBe('too long');
+  expect(err.message).toBe('request too large');
+  await new Promise((r) => setTimeout(r, 50));
+  expect(connections).toBe(0);
+});
+
+test('returns the reply when the engine replies and hangs up mid-request', async () => {
+  await serve((c) => {
+    c.once('data', () => {
+      c.write('{"ok":false,"code":"busy","error":"try later"}\n', () => c.destroy());
+    });
+  });
+  const req = { op: 'add', name: 'phone', kind: 'full', by: 'a@b.test' };
+  const err = await expectCode(callVpnApi(req, { socketPath: sock }), 'busy');
+  expect(err.message).toBe('try later');
 });
 
 test('the client config never reaches the console', async () => {
