@@ -37,6 +37,8 @@ export class VpnApiError extends Error {
 
 const DEFAULT_SOCKET = '/run/quarantine-vpn/api.sock';
 const DEFAULT_TIMEOUT_MS = 10000;
+const WRITE_CHUNK = 4096;
+const WRITE_PAUSE_MS = 2;
 const CONNECT_ERRORS = new Set(['ENOENT', 'ECONNREFUSED', 'EACCES']);
 
 const unavailable = () => new VpnApiError('unavailable', "The VPN service isn't answering.");
@@ -74,23 +76,36 @@ export function callVpnApi(
       if (reply === null || typeof reply !== 'object' || Array.isArray(reply)) {
         return finish(() => reject(new VpnApiError('internal', 'The VPN service sent a bad reply.')));
       }
-      if (reply.ok === false) {
-        const code = typeof reply.code === 'string' ? reply.code : 'internal';
+      if (reply.ok === false && typeof reply.code === 'string') {
         const msg = typeof reply.error === 'string' ? reply.error : 'The VPN service reported an error.';
-        return finish(() => reject(new VpnApiError(code, msg)));
+        return finish(() => reject(new VpnApiError(reply.code as string, msg)));
+      }
+      if (reply.ok !== true) {
+        return finish(() => reject(new VpnApiError('internal', 'unexpected reply from the VPN service')));
       }
       finish(() => resolve(reply));
     };
 
     const timer = setTimeout(() => finish(() => reject(unavailable())), timeoutMs);
 
+    // Decode as UTF-8 across chunks, so a split multi-byte character is safe.
+    socket.setEncoding('utf8');
     socket.on('connect', () => {
-      // A failed write (engine rejected us and hung up) is fine: we still
-      // want to read its reply, so write errors are not handled as failures.
-      socket.write(JSON.stringify(request) + '\n');
+      // Write in small pieces and pause briefly between them. If
+      // the engine rejects us and hangs up mid-write, its reply is read
+      // before the next write fails. (One big write would lose the reply.)
+      const payload = Buffer.from(JSON.stringify(request) + '\n', 'utf8');
+      let offset = 0;
+      const next = () => {
+        if (done || offset >= payload.length) return;
+        const piece = payload.subarray(offset, offset + WRITE_CHUNK);
+        offset += WRITE_CHUNK;
+        socket.write(piece, () => setTimeout(next, WRITE_PAUSE_MS));
+      };
+      next();
     });
     socket.on('data', (chunk) => {
-      buf += chunk.toString('utf8');
+      buf += chunk;
       if (buf.includes('\n')) parse();
     });
     socket.on('error', (err: NodeJS.ErrnoException) => {
@@ -105,12 +120,18 @@ export function callVpnApi(
 
 export async function listProfiles(): Promise<Profile[]> {
   const reply = await callVpnApi({ op: 'list' });
-  return Array.isArray(reply.profiles) ? (reply.profiles as Profile[]) : [];
+  if (!Array.isArray(reply.profiles)) {
+    throw new VpnApiError('internal', 'unexpected reply from the VPN service');
+  }
+  return reply.profiles as Profile[];
 }
 
 export async function addProfile(name: string, kind: Kind, by: string): Promise<AddResult> {
   const reply = await callVpnApi({ op: 'add', name, kind, by });
-  return { profile: reply.profile as Profile, config: String(reply.config ?? '') };
+  if (typeof reply.config !== 'string' || reply.config === '' || !reply.profile) {
+    throw new VpnApiError('internal', 'unexpected reply from the VPN service');
+  }
+  return { profile: reply.profile as Profile, config: reply.config };
 }
 
 export async function removeProfile(name: string, by: string): Promise<void> {

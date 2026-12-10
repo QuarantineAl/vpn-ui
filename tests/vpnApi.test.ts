@@ -114,7 +114,8 @@ test('a reply that is not JSON is internal', async () => {
 test('still returns the engine reply when the write fails first', async () => {
   await serve((c) => {
     c.once('data', () => {
-      c.end('{"ok":false,"code":"bad_request","error":"too long"}\n');
+      // Close fully, like the real engine, so the client's write fails.
+      c.write('{"ok":false,"code":"bad_request","error":"too long"}\n', () => c.destroy());
     });
   });
   const big = { op: 'add', name: 'x'.repeat(70000), kind: 'full', by: 'a@b.test' };
@@ -144,4 +145,44 @@ test('the client config never reaches the console', async () => {
   for (const s of spies) {
     expect(JSON.stringify(s.mock.calls)).not.toContain('SECRET-KEY-VALUE');
   }
+});
+
+test('a reply without ok:true is an internal error', async () => {
+  await serveReply('{"profiles":[]}\n');
+  const err = await expectCode(callVpnApi({ op: 'list' }, { socketPath: sock }), 'internal');
+  expect(err.message).toBe('unexpected reply from the VPN service');
+});
+
+test('ok:false without a code is an internal error', async () => {
+  await serveReply('{"ok":false}\n');
+  await expectCode(callVpnApi({ op: 'list' }, { socketPath: sock }), 'internal');
+});
+
+test('listProfiles with no profiles array is an internal error', async () => {
+  await serveReply('{"ok":true}\n');
+  process.env.VPN_API_SOCKET = sock;
+  await expectCode(listProfiles(), 'internal');
+});
+
+test('addProfile with a missing or empty config is an internal error', async () => {
+  process.env.VPN_API_SOCKET = sock;
+  await serveReply('{"ok":true,"profile":{"name":"p"}}\n');
+  await expectCode(addProfile('p', 'full', 'a@b.test'), 'internal');
+  await new Promise((r) => server!.close(r));
+  rmSync(sock, { force: true });
+  await serveReply('{"ok":true,"profile":{"name":"p"},"config":""}\n');
+  await expectCode(addProfile('p', 'full', 'a@b.test'), 'internal');
+});
+
+test('a multi-byte character split across writes is decoded', async () => {
+  const bytes = Buffer.from('{"ok":true,"v":"é"}\n');
+  const cut = bytes.indexOf(0xc3) + 1; // between the two bytes of é
+  await serve((c) => {
+    c.once('data', () => {
+      c.write(bytes.subarray(0, cut));
+      setTimeout(() => c.end(bytes.subarray(cut)), 30);
+    });
+  });
+  const reply = await callVpnApi({ op: 'list' }, { socketPath: sock });
+  expect(reply.v).toBe('é');
 });

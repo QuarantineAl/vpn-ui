@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "node .next/standalone/server.js",
+    "start": "cp -r .next/static .next/standalone/.next/ && (cp -r public .next/standalone/ 2>/dev/null; node .next/standalone/server.js)",
     "test": "vitest run"
   },
   "dependencies": {
