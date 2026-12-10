@@ -3,9 +3,11 @@
 //   VPN_API_SOCKET=/tmp/vpn.sock npm start
 // It keeps profiles in memory and answers like the real engine's socket.
 import { createServer } from 'node:net';
-import { rmSync } from 'node:fs';
+import { rmSync, appendFileSync } from 'node:fs';
 
 const path = process.argv[2] ?? '/tmp/vpn-ui-fake.sock';
+// Set FAKE_ENGINE_LOG=1 to append every request, one line each, to <socket>.log.
+const logFile = process.env.FAKE_ENGINE_LOG ? `${path}.log` : null;
 const now = () => Math.floor(Date.now() / 1000);
 const profiles = [
   { name: 'ops-laptop', kind: 'full', address: '10.67.0.2', created_at: '2026-12-01T10:00:00Z', created_by: 'ops@example.com', last_handshake: now() - 300, rx_bytes: 29 * 1024, tx_bytes: 1.5 * 1024 * 1024 },
@@ -22,7 +24,7 @@ function answer(req) {
     case 'add': {
       if (!/^[a-z0-9-]{1,32}$/.test(req.name ?? '')) return { ok: false, code: 'invalid_name', error: 'name must be a-z, 0-9 and -, up to 32 characters' };
       if (req.kind !== 'full' && req.kind !== 'internet-only') return { ok: false, code: 'invalid_kind', error: 'kind must be full or internet-only' };
-      if (profiles.some((p) => p.name === req.name)) return { ok: false, code: 'exists', error: `a profile named ${req.name} already exists` };
+      if (req.name === 'taken' || profiles.some((p) => p.name === req.name)) return { ok: false, code: 'exists', error: `a profile named ${req.name} already exists` };
       const address = req.kind === 'full' ? `10.67.0.${next}` : `10.67.128.${next}`;
       next += 1;
       const profile = { name: req.name, kind: req.kind, address, created_at: new Date().toISOString(), created_by: req.by, last_handshake: null, rx_bytes: 0, tx_bytes: 0 };
@@ -50,6 +52,7 @@ createServer((c) => {
     if (!buf.includes('\n')) return;
     let reply;
     try {
+      if (logFile) appendFileSync(logFile, buf.split('\n')[0] + '\n');
       reply = answer(JSON.parse(buf.split('\n')[0]));
     } catch {
       reply = { ok: false, code: 'bad_request', error: 'not JSON' };
