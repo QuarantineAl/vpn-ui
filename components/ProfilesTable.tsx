@@ -12,9 +12,12 @@ export function ProfilesTable({
   profiles,
   // Unix seconds. The page passes it so the server and browser agree on "5m ago".
   now = Math.floor(Date.now() / 1000),
+  // Names of the profiles connected now (lib/presence.ts); without it, go by the handshake.
+  connected,
 }: {
   profiles: Profile[];
   now?: number;
+  connected?: string[];
 }) {
   const scrolls = useScrollsSideways();
 
@@ -63,7 +66,7 @@ export function ProfilesTable({
         </thead>
         <tbody>
           {profiles.map((p) => {
-            const online = isOnline(p.last_handshake, now);
+            const online = connected ? connected.includes(p.name) : isOnline(p.last_handshake, now);
             return (
               <tr key={p.name}>
                 <th scope="row" className="cell-name">
@@ -82,7 +85,7 @@ export function ProfilesTable({
                   </span>
                 </td>
                 <td className="cell-seen">
-                  <span className={online ? 'online' : undefined}>{lastSeen(p.last_handshake, now)}</span>
+                  <span className={online ? 'online' : undefined}>{lastSeen(p.last_handshake, now, online)}</span>
                 </td>
                 <td className="cell-traffic">
                   <Traffic rx={p.rx_bytes} tx={p.tx_bytes} />

@@ -73,6 +73,17 @@ test('a recent handshake shows Online', () => {
   expect(r.queryByText('Never')).toBeNull();
 });
 
+test('a device that went quiet is not Online, even with a recent handshake', () => {
+  render(
+    <Provider>
+      <ProfilesTable profiles={[carol]} now={NOW} connected={[]} />
+    </Provider>,
+  );
+  const r = within(screen.getByRole('row', { name: /carol-phone/ }));
+  expect(r.queryByText('Online')).toBeNull();
+  r.getByText('just now');
+});
+
 test('each row links to its revoke page', () => {
   show([alice, bob]);
   expect(screen.getByRole('link', { name: 'Revoke alice-laptop' }).getAttribute('href')).toBe('/revoke/alice-laptop');
@@ -107,6 +118,11 @@ test('the status strip says the VPN is on, who is connected, and the endpoint', 
   expect(text).toContain('1 connected now'); // only carol: alice was 5 minutes ago
   expect(text).toContain('3 profiles');
   expect(text).toContain('vpn.example.com:51820');
+});
+
+test('the status strip counts the connected list when it has one', () => {
+  const box = render(<StatusStrip status={UP} profiles={[alice, carol]} now={NOW} connected={[]} />).container;
+  expect(box.textContent).toContain('0 connected now');
 });
 
 test('the status strip counts in the singular', () => {

@@ -45,6 +45,9 @@ test('lastSeen says Online, Never, or how long ago', () => {
   expect(lastSeen(now - 180, now)).toBe('Online');
   expect(lastSeen(now - 5 * 60, now)).toBe('5m ago');
   expect(lastSeen(null, now)).toBe('Never');
+  // The caller knows better than the handshake (lib/presence.ts).
+  expect(lastSeen(now - 60, now, false)).toBe('1m ago');
+  expect(lastSeen(now - 10, now, false)).toBe('just now');
 });
 
 test('shortDate leaves the year out when it is this year', () => {

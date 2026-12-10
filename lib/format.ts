@@ -38,9 +38,10 @@ export function isOnline(seconds: number | null, now: number): boolean {
   return !!seconds && now - seconds <= ONLINE_SECONDS;
 }
 
-// "Online", "Never", or "5m ago".
-export function lastSeen(seconds: number | null, now: number): string {
-  if (isOnline(seconds, now)) return 'Online';
+// "Online", "Never", or "5m ago". Pass `online` when you know better than
+// the handshake (see lib/presence.ts).
+export function lastSeen(seconds: number | null, now: number, online = isOnline(seconds, now)): string {
+  if (online) return 'Online';
   if (!seconds) return 'Never';
   return humanAge(seconds, now);
 }

@@ -7,11 +7,22 @@ import { Dot } from './ui';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function StatusStrip({ status, profiles, now }: { status: VpnStatus; profiles: Profile[] | null; now: number }) {
+export function StatusStrip({
+  status,
+  profiles,
+  now,
+  connected,
+}: {
+  status: VpnStatus;
+  profiles: Profile[] | null;
+  now: number;
+  // Names of the profiles connected now; without it, go by the handshake.
+  connected?: string[];
+}) {
   const items: ReactNode[] = [];
   if (profiles) {
-    const connected = profiles.filter((p) => isOnline(p.last_handshake, now)).length;
-    items.push(`${connected} connected now`, plural(profiles.length, 'profile', 'profiles'));
+    const count = connected ? connected.length : profiles.filter((p) => isOnline(p.last_handshake, now)).length;
+    items.push(`${count} connected now`, plural(profiles.length, 'profile', 'profiles'));
   }
   if (status.endpoint) items.push(<code key="endpoint">{status.endpoint}</code>);
 
