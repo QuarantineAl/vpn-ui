@@ -1,0 +1,167 @@
+/* Page layout. Colors come from the toolkit theme (--ink, --canvas, ...),
+   which switches with the device's light/dark setting. */
+
+:root {
+  color-scheme: light dark;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+}
+
+.app {
+  min-block-size: 100dvh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  accent-color: var(--accent);
+}
+
+.page {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding-block: 1.5rem 3rem;
+  padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.page-title { display: flex; flex-direction: column; gap: 0.25rem; min-inline-size: 0; }
+h1, h2 { margin: 0; text-wrap: balance; }
+p { margin: 0; }
+
+code, .mono { font-family: var(--font-mono); font-size: 0.8125rem; }
+code { overflow-wrap: anywhere; }
+.muted { color: var(--inkMute); font-size: 0.8125rem; }
+.nowrap { white-space: nowrap; }
+
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+/* Press feedback on toolkit buttons (class "press"). */
+.press {
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out);
+}
+.press:active { transform: scale(0.97); }
+
+/* ---- Profiles list ---- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--hairline);
+  border-radius: 16px;
+}
+
+.profiles {
+  container: profiles / inline-size;
+  overflow-x: auto;
+  max-inline-size: 100%;
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+}
+.profiles table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+.profiles th,
+.profiles td {
+  text-align: start;
+  vertical-align: middle;
+  padding: 0.5rem 0.75rem;
+  border-block-end: 1px solid var(--hairline);
+}
+.profiles tbody tr:last-child > * { border-block-end: 0; }
+.profiles thead th {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--inkMute);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.profiles .name { font-weight: 600; }
+.profiles .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.profiles .by { display: block; overflow-wrap: anywhere; }
+.profiles .actions { text-align: end; }
+
+/* Narrow: one card per profile, same fields, labels from data-label. */
+@container profiles (width < 640px) {
+  .profiles table,
+  .profiles tbody,
+  .profiles tr,
+  .profiles th,
+  .profiles td { display: block; }
+  .profiles thead { display: none; }
+  .profiles caption { position: absolute; }
+  .profiles tbody { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem; }
+  .profiles tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    padding: 1rem;
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    background: var(--canvasSoft);
+  }
+  .profiles th,
+  .profiles td,
+  .profiles tbody tr:last-child > * { padding: 0; border: 0; }
+  .profiles .name { grid-column: 1 / -1; font-size: 1rem; overflow-wrap: anywhere; }
+  .profiles td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-block-end: 0.125rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--inkMute);
+  }
+  .profiles .num { text-align: start; }
+  .profiles .actions { grid-column: 1 / -1; display: flex; }
+  .profiles .actions > * { flex: 1; }
+}
+/* On narrow screens the wrapper itself is just a column of cards. */
+@media (width < 672px) {
+  .profiles { border: 0; border-radius: 0; overflow-x: visible; }
+  .profiles tbody { padding: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .press { transition: none; }
+  .press:active { transform: none; }
+}

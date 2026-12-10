@@ -1,0 +1,87 @@
+'use client';
+// The profile list. A real <table> on wide screens; under 640 px the CSS
+// (app/globals.css, "profiles") turns each row into a card with the same fields.
+import { Badge, Text } from '@quarantineal/ui';
+import { humanAge, humanBytes } from '../lib/format';
+import type { Profile } from '../lib/vpnApi';
+import { LinkButton } from './ui';
+
+export function ProfilesTable({
+  profiles,
+  // Unix seconds. The page passes it so the server and browser agree on "5m ago".
+  now = Math.floor(Date.now() / 1000),
+}: {
+  profiles: Profile[];
+  now?: number;
+}) {
+  if (profiles.length === 0) {
+    return (
+      <div className="empty">
+        <Text variant="headingMd" render="p" margin={0}>
+          No profiles yet
+        </Text>
+        <Text variant="bodySm" render="p" margin={0}>
+          Make one for each device that should use the VPN.
+        </Text>
+        <LinkButton href="/new" variant="secondary">
+          Make the first profile
+        </LinkButton>
+      </div>
+    );
+  }
+
+  return (
+    <div className="profiles" role="region" aria-labelledby="profiles-caption" tabIndex={0}>
+      <table>
+        <caption id="profiles-caption" className="visually-hidden">
+          VPN profiles
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Kind</th>
+            <th scope="col">Address</th>
+            <th scope="col">Created</th>
+            <th scope="col">Last seen</th>
+            <th scope="col" className="num">In</th>
+            <th scope="col" className="num">Out</th>
+            <th scope="col">
+              <span className="visually-hidden">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {profiles.map((p) => (
+            <tr key={p.name}>
+              <th scope="row" className="name">
+                {p.name}
+              </th>
+              <td data-label="Kind">
+                <Badge>{p.kind}</Badge>
+              </td>
+              <td data-label="Address" className="mono">
+                {p.address}
+              </td>
+              <td data-label="Created">
+                <span className="nowrap">{p.created_at.slice(0, 10)}</span>
+                <span className="muted by">by {p.created_by}</span>
+              </td>
+              <td data-label="Last seen">{humanAge(p.last_handshake, now)}</td>
+              <td data-label="In" className="num">
+                {humanBytes(p.rx_bytes)}
+              </td>
+              <td data-label="Out" className="num">
+                {humanBytes(p.tx_bytes)}
+              </td>
+              <td className="actions">
+                <LinkButton href={`/revoke/${encodeURIComponent(p.name)}`} variant="secondary" label={`Revoke ${p.name}`}>
+                  Revoke
+                </LinkButton>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

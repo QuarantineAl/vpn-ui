@@ -9,14 +9,27 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@quarantineal/design-tokens": "0.1.0",
+    "@quarantineal/icons": "0.1.1",
+    "@quarantineal/ui": "0.2.0",
+    "@tamagui/animations-react-native": "2.7.7",
+    "@tamagui/core": "2.7.7",
+    "@tamagui/dialog": "2.7.7",
+    "@tamagui/portal": "2.7.7",
     "next": "16.4.6",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-native-web": "0.21.2"
   },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "@types/node": "26.6.11",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "jsdom": "31.0.1",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }

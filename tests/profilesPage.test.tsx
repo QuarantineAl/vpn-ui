@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, expect, test, vi } from 'vitest';
+import { Provider } from '@quarantineal/ui';
+import { VpnApiError } from '../lib/vpnApi';
+
+vi.mock('../lib/identity', () => ({ requireEmail: vi.fn(async () => 'ops@example.com') }));
+vi.mock('../lib/vpnApi', async (orig) => ({
+  ...(await orig<typeof import('../lib/vpnApi')>()),
+  listProfiles: vi.fn(),
+}));
+
+const { listProfiles } = await import('../lib/vpnApi');
+const { default: Home } = await import('../app/page');
+
+afterEach(() => {
+  cleanup();
+  vi.mocked(listProfiles).mockReset();
+});
+
+async function show(search: Record<string, string> = {}) {
+  render(<Provider>{await Home({ searchParams: Promise.resolve(search) })}</Provider>);
+}
+
+test('the engine being down gets a clear message', async () => {
+  vi.mocked(listProfiles).mockRejectedValue(new VpnApiError('unavailable', "The VPN service isn't answering."));
+  await show();
+  screen.getByText(/The VPN service isn't answering\. Check that the VPN is installed and up on the server/);
+  screen.getByText('quarantine vpn up');
+});
+
+test('other errors show their own message', async () => {
+  vi.mocked(listProfiles).mockRejectedValue(new VpnApiError('busy', 'try again in a moment'));
+  await show();
+  screen.getByText('try again in a moment');
+});
+
+test('?removed=<name> says it was revoked', async () => {
+  vi.mocked(listProfiles).mockResolvedValue([]);
+  await show({ removed: 'alice-laptop' });
+  screen.getByText('Revoked alice-laptop.');
+});
+
+test('a weird ?removed= value is not echoed', async () => {
+  vi.mocked(listProfiles).mockResolvedValue([]);
+  await show({ removed: 'Go to evil.example' });
+  expect(screen.queryByText(/evil/)).toBeNull();
+});
+
+test('has a New profile button', async () => {
+  vi.mocked(listProfiles).mockResolvedValue([]);
+  await show();
+  const links = screen.getAllByRole('link', { name: 'New profile' });
+  expect(links[0].getAttribute('href')).toBe('/new');
+});

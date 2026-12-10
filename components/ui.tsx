@@ -1,0 +1,73 @@
+'use client';
+// Small building blocks shared by the pages. They wrap the toolkit
+// (@quarantineal/ui), which only works in client components.
+import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { Button, Card, Text } from '@quarantineal/ui';
+
+// A link that looks like a toolkit button. Navigation stays a real <a>.
+export function LinkButton({
+  href,
+  children,
+  variant = 'primary',
+  label,
+  plain = false,
+}: {
+  href: string;
+  children: string;
+  variant?: 'primary' | 'secondary';
+  // Accessible name when the visible text alone is unclear ("Revoke" -> "Revoke alice").
+  label?: string;
+  // A full page load instead of Next's client-side navigation.
+  plain?: boolean;
+}) {
+  const anchor = plain ? <a href={href} /> : <Link href={href} />;
+  return (
+    <Button variant={variant} render={anchor} role="link" aria-label={label} className="press">
+      {children}
+    </Button>
+  );
+}
+
+export function PageHeader({ title, action, children }: { title: string; action?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="page-header">
+      <div className="page-title">
+        <Text variant="headingLg" render="h1">
+          {title}
+        </Text>
+        {children}
+      </div>
+      {action}
+    </header>
+  );
+}
+
+// A boxed message. `error` is announced right away; the others politely.
+export function Notice({ tone = 'info', children }: { tone?: 'info' | 'success' | 'error'; children: ReactNode }) {
+  const border = tone === 'error' ? '$danger' : tone === 'success' ? '$success' : '$hairline';
+  return (
+    <Card borderColor={border} padding="$4" role={tone === 'error' ? 'alert' : 'status'}>
+      <Text render="p" margin={0}>
+        <RichText text={String(children)} />
+      </Text>
+    </Card>
+  );
+}
+
+// Shows `like this` parts of a message as code.
+export function RichText({ text }: { text: string }) {
+  return (
+    <>
+      {text.split('`').map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : part))}
+    </>
+  );
+}
+
+export function Muted({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="bodySm" render="p" margin={0}>
+      {children}
+    </Text>
+  );
+}
