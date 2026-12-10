@@ -1,9 +1,9 @@
 'use client';
 // The Revoke / Cancel buttons. Shows the engine's message if revoking fails.
 import { useActionState } from 'react';
-import { Button } from '@quarantineal/ui';
+import { Loader2, Trash2 } from 'lucide-react';
 import { revokeProfile } from '../app/revoke/[name]/actions';
-import { LinkButton, Notice } from './ui';
+import { buttonClass, Icon, LinkButton, Notice } from './ui';
 
 type State = { message: string } | null;
 
@@ -20,18 +20,10 @@ export function RevokeForm({ name }: { name: string }) {
     >
       {state?.message && <Notice tone="error">{state.message}</Notice>}
       <div className="form-actions">
-        {/* Danger colors from the toolkit tokens, so it doesn't look like the usual primary action. */}
-        <Button
-          render="button"
-          type="submit"
-          disabled={pending}
-          className="press"
-          backgroundColor="$danger"
-          borderColor="$danger"
-          pressStyle={{ backgroundColor: '$danger', borderColor: '$danger' }}
-        >
+        <button type="submit" disabled={pending} className={buttonClass('danger')}>
+          <Icon icon={pending ? Loader2 : Trash2} className={pending ? 'spin' : undefined} />
           {pending ? 'Revoking…' : 'Revoke'}
-        </Button>
+        </button>
         <LinkButton href="/" variant="secondary">
           Cancel
         </LinkButton>

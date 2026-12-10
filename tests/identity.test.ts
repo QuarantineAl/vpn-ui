@@ -58,7 +58,10 @@ test('proxy answers 403 for / and /new without the header', async () => {
     const res = proxy(req(path));
     expect(res.status).toBe(403);
     expect(res.headers.get('cache-control')).toBe('no-store');
-    expect(await res.text()).toContain('Sign in at vpn.');
+    const html = await res.text();
+    expect(html).toContain("You don't have access");
+    expect(html).toContain('vpn-ui:admin');
+    expect(html).toContain('href="/oauth2/sign_out"');
   }
 });
 

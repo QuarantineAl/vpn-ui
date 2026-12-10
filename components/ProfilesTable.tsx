@@ -1,11 +1,12 @@
 'use client';
 // The profile list. A real <table> on wide screens; under 640 px the CSS
-// (app/globals.css, "profiles") turns each row into a card with the same fields.
+// (app/globals.css, "profiles") lays each row out as a short list entry
+// with the same cells, so there is one source of data and one markup.
 import { useEffect, useRef, useState } from 'react';
-import { Text } from '@quarantineal/ui';
-import { humanAge, humanBytes } from '../lib/format';
+import { ArrowDown, ArrowUp, KeyRound, Plus } from 'lucide-react';
+import { humanBytes, isOnline, lastSeen, shortDate } from '../lib/format';
 import type { Profile } from '../lib/vpnApi';
-import { KindBadge, LinkButton } from './ui';
+import { Dot, Icon, KindPill, LinkButton } from './ui';
 
 export function ProfilesTable({
   profiles,
@@ -20,14 +21,15 @@ export function ProfilesTable({
   if (profiles.length === 0) {
     return (
       <div className="empty">
-        <Text variant="headingMd" render="p" margin={0}>
-          No profiles yet
-        </Text>
-        <Text variant="bodySm" render="p" margin={0}>
-          Make one for each device that should use the VPN.
-        </Text>
-        <LinkButton href="/new" variant="secondary">
-          Make the first profile
+        <span className="empty-icon">
+          <Icon icon={KeyRound} size={20} />
+        </span>
+        <h2 className="section-title">No profiles yet</h2>
+        <p className="empty-text">
+          A profile lets one device, like a laptop or phone, connect to this VPN. Make one for each device.
+        </p>
+        <LinkButton href="/new" icon={Plus}>
+          New profile
         </LinkButton>
       </div>
     );
@@ -53,48 +55,84 @@ export function ProfilesTable({
             <th scope="col">Address</th>
             <th scope="col">Created</th>
             <th scope="col">Last seen</th>
-            <th scope="col" className="num">In</th>
-            <th scope="col" className="num">Out</th>
+            <th scope="col">Traffic</th>
             <th scope="col">
               <span className="visually-hidden">Actions</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {profiles.map((p) => (
-            <tr key={p.name}>
-              <th scope="row" className="name">
-                {p.name}
-              </th>
-              <td data-label="Kind">
-                <KindBadge kind={p.kind} />
-              </td>
-              <td data-label="Address" className="mono">
-                {p.address}
-              </td>
-              <td data-label="Created">
-                <span className="nowrap">{p.created_at.slice(0, 10)}</span>
-                <span className="muted by">
-                  by <span className="email">{p.created_by}</span>
-                </span>
-              </td>
-              <td data-label="Last seen">{humanAge(p.last_handshake, now)}</td>
-              <td data-label="In" className="num">
-                {humanBytes(p.rx_bytes)}
-              </td>
-              <td data-label="Out" className="num">
-                {humanBytes(p.tx_bytes)}
-              </td>
-              <td className="actions">
-                <LinkButton href={`/revoke/${encodeURIComponent(p.name)}`} variant="secondary" label={`Revoke ${p.name}`}>
-                  Revoke
-                </LinkButton>
-              </td>
-            </tr>
-          ))}
+          {profiles.map((p) => {
+            const online = isOnline(p.last_handshake, now);
+            return (
+              <tr key={p.name}>
+                <th scope="row" className="cell-name">
+                  <Dot tone={online ? 'success' : 'off'} />
+                  <span className="name">{p.name}</span>
+                </th>
+                <td className="cell-kind">
+                  <KindPill kind={p.kind} />
+                </td>
+                <td className="cell-address mono">{p.address}</td>
+                <td className="cell-created">
+                  <span className="phone-only">Created </span>
+                  <span className="nowrap">{shortDate(p.created_at, now)}</span>{' '}
+                  <span className="by">
+                    by <Email value={p.created_by} />
+                  </span>
+                </td>
+                <td className="cell-seen">
+                  <span className={online ? 'online' : undefined}>{lastSeen(p.last_handshake, now)}</span>
+                </td>
+                <td className="cell-traffic">
+                  <Traffic rx={p.rx_bytes} tx={p.tx_bytes} />
+                </td>
+                <td className="cell-actions">
+                  <LinkButton
+                    href={`/revoke/${encodeURIComponent(p.name)}`}
+                    variant="quiet-danger"
+                    label={`Revoke ${p.name}`}
+                  >
+                    Revoke
+                  </LinkButton>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
+  );
+}
+
+// A long email may wrap after the @ (and only there, unless it must), not mid-word.
+function Email({ value }: { value: string }) {
+  const at = value.lastIndexOf('@');
+  if (at < 0) return <span className="email">{value}</span>;
+  return (
+    <span className="email">
+      {value.slice(0, at + 1)}
+      <wbr />
+      {value.slice(at + 1)}
+    </span>
+  );
+}
+
+// "↓ 29 KiB ↑ 1.5 MiB": in (received from the device), then out.
+function Traffic({ rx, tx }: { rx: number; tx: number }) {
+  return (
+    <span className="traffic">
+      <span className="nowrap">
+        <Icon icon={ArrowDown} size={12} />
+        <span className="visually-hidden">In </span>
+        <span>{humanBytes(rx)}</span>
+      </span>{' '}
+      <span className="nowrap">
+        <Icon icon={ArrowUp} size={12} />
+        <span className="visually-hidden">Out </span>
+        <span>{humanBytes(tx)}</span>
+      </span>
+    </span>
   );
 }
 

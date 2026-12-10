@@ -1,24 +1,29 @@
-'use client';
-// A profile's kind and address, for the revoke confirm page.
-import { Card } from '@quarantineal/ui';
+// A profile at a glance, for the revoke confirm page.
+import { lastSeen } from '../lib/format';
 import type { Profile } from '../lib/vpnApi';
-import { KindBadge } from './ui';
+import { KindPill } from './ui';
 
-export function ProfileSummary({ profile }: { profile: Profile }) {
+export function ProfileSummary({ profile, now }: { profile: Profile; now: number }) {
   return (
-    <Card padding="$4">
-      <dl className="summary">
-        <div>
-          <dt>Kind</dt>
-          <dd>
-            <KindBadge kind={profile.kind} />
-          </dd>
-        </div>
-        <div>
-          <dt>Address</dt>
-          <dd className="mono">{profile.address}</dd>
-        </div>
-      </dl>
-    </Card>
+    <dl className="summary">
+      <div>
+        <dt>Kind</dt>
+        <dd>
+          <KindPill kind={profile.kind} />
+        </dd>
+      </div>
+      <div>
+        <dt>Address</dt>
+        <dd className="mono">{profile.address}</dd>
+      </div>
+      <div>
+        <dt>Created by</dt>
+        <dd className="email">{profile.created_by}</dd>
+      </div>
+      <div>
+        <dt>Last seen</dt>
+        <dd>{lastSeen(profile.last_handshake, now)}</dd>
+      </div>
+    </dl>
   );
 }

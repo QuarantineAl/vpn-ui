@@ -1,10 +1,13 @@
 // The Profiles page: every VPN profile on this server.
+import { Plus } from 'lucide-react';
 import { ProfilesTable } from '../components/ProfilesTable';
-import { LinkButton, Muted, Notice, PageHeader } from '../components/ui';
+import { StatusStrip } from '../components/StatusStrip';
+import { LinkButton, Notice } from '../components/ui';
 import { requireEmail } from '../lib/identity';
 import { errorMessage } from '../lib/messages';
 import { NAME_PATTERN } from '../lib/names';
-import { listProfiles, type Profile } from '../lib/vpnApi';
+import { getStatusOnce } from '../lib/status';
+import { listProfiles, type Profile, type VpnStatus } from '../lib/vpnApi';
 
 // Always ask the engine; never serve an old list.
 export const dynamic = 'force-dynamic';
@@ -12,27 +15,38 @@ export const dynamic = 'force-dynamic';
 type Search = { removed?: string | string[] };
 
 export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
-  const email = await requireEmail();
+  await requireEmail();
   const { removed } = await searchParams;
   // Only echo something that looks like a profile name.
   const removedName = typeof removed === 'string' && NAME_PATTERN.test(removed) ? removed : null;
 
-  let profiles: Profile[] | null = null;
-  let error: string | null = null;
-  try {
-    profiles = await listProfiles();
-  } catch (err) {
-    error = errorMessage(err);
-  }
+  const [list, state] = await Promise.allSettled([listProfiles(), getStatusOnce()]);
+  const profiles: Profile[] | null = list.status === 'fulfilled' ? list.value : null;
+  const status: VpnStatus | null = state.status === 'fulfilled' ? state.value : null;
+  const listError = list.status === 'rejected' ? errorMessage(list.reason) : null;
+  const statusError = state.status === 'rejected' ? errorMessage(state.reason) : null;
+  const now = Math.floor(Date.now() / 1000);
 
   return (
     <main className="page">
-      <PageHeader title="VPN profiles" action={<LinkButton href="/new">New profile</LinkButton>}>
-        <Muted>Signed in as {email}</Muted>
-      </PageHeader>
+      <header className="page-header">
+        <h1 className="page-title">
+          Profiles
+          {profiles && <span className="count">{profiles.length}</span>}
+        </h1>
+        {/* An empty list has its own New profile button; one primary action per screen. */}
+        {profiles?.length !== 0 && (
+          <LinkButton href="/new" icon={Plus}>
+            New profile
+          </LinkButton>
+        )}
+      </header>
       {removedName && <Notice tone="success">{`Revoked ${removedName}.`}</Notice>}
-      {error !== null && <Notice tone="error">{error}</Notice>}
-      {profiles && <ProfilesTable profiles={profiles} now={Math.floor(Date.now() / 1000)} />}
+      {status && <StatusStrip status={status} profiles={profiles} now={now} />}
+      {statusError !== null && <Notice tone="error">{statusError}</Notice>}
+      {/* When the engine is down both calls fail the same way: say it once. */}
+      {listError !== null && listError !== statusError && <Notice tone="error">{listError}</Notice>}
+      {profiles && <ProfilesTable profiles={profiles} now={now} />}
     </main>
   );
 }

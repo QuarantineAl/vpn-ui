@@ -42,9 +42,12 @@ async function show(name: string) {
 test('the confirm page names the profile and says what happens', async () => {
   await show('alice');
   screen.getByRole('heading', { name: 'Revoke alice?' });
-  screen.getByText('full');
+  screen.getByText('Full');
   screen.getByText('10.67.0.9');
-  screen.getByText('Devices using it lose access right away.');
+  screen.getByText('ops@example.com');
+  screen.getByText('Never');
+  screen.getByText("Devices using it lose access right away. This can't be undone.");
+  expect(screen.getByRole('link', { name: 'Profiles' }).getAttribute('href')).toBe('/');
   screen.getByRole('button', { name: 'Revoke' });
   expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/');
 });

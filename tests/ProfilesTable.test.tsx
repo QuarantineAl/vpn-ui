@@ -3,11 +3,12 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, test } from 'vitest';
 import { Provider } from '@quarantineal/ui';
 import { ProfilesTable } from '../components/ProfilesTable';
-import type { Profile } from '../lib/vpnApi';
+import { StatusStrip } from '../components/StatusStrip';
+import type { Profile, VpnStatus } from '../lib/vpnApi';
 
 afterEach(cleanup);
 
-const NOW = 1_800_000_000;
+const NOW = Date.parse('2026-12-10T12:00:00Z') / 1000;
 
 const alice: Profile = {
   name: 'alice-laptop',
@@ -29,6 +30,7 @@ const bob: Profile = {
   rx_bytes: 0,
   tx_bytes: 512,
 };
+const carol: Profile = { ...bob, name: 'carol-phone', last_handshake: NOW - 30 };
 
 function show(profiles: Profile[]) {
   return render(
@@ -43,19 +45,32 @@ test('each row shows every field', () => {
   const row = screen.getByRole('row', { name: /alice-laptop/ });
   const r = within(row);
   r.getByText('alice-laptop');
-  r.getByText('full');
+  r.getByText('Full');
   r.getByText('10.67.0.2');
-  r.getByText('2026-12-01');
+  r.getByText('1 Dec');
   r.getByText('ops@example.com');
   r.getByText('5m ago');
-  r.getByText('29KiB');
-  r.getByText('1.5MiB');
+  r.getByText('29 KiB');
+  r.getByText('1.5 MiB');
 
   const r2 = within(screen.getByRole('row', { name: /bob-phone/ }));
-  r2.getByText('internet-only');
-  r2.getByText('never');
-  r2.getByText('0B');
-  r2.getByText('512B');
+  r2.getByText('Internet only');
+  r2.getByText('Never');
+  r2.getByText('0 B');
+  r2.getByText('512 B');
+});
+
+test('no uppercase or tracked labels: headers are sentence case', () => {
+  show([alice]);
+  const headers = screen.getAllByRole('columnheader').map((th) => th.textContent);
+  expect(headers).toEqual(['Name', 'Kind', 'Address', 'Created', 'Last seen', 'Traffic', 'Actions']);
+});
+
+test('a recent handshake shows Online', () => {
+  show([carol]);
+  const r = within(screen.getByRole('row', { name: /carol-phone/ }));
+  r.getByText('Online');
+  expect(r.queryByText('Never')).toBeNull();
 });
 
 test('each row links to its revoke page', () => {
@@ -64,15 +79,51 @@ test('each row links to its revoke page', () => {
   expect(screen.getByRole('link', { name: 'Revoke bob-phone' }).getAttribute('href')).toBe('/revoke/bob-phone');
 });
 
-test('an empty list says so and links to /new', () => {
+test('an empty list teaches what a profile is and links to /new', () => {
   show([]);
   screen.getByText('No profiles yet');
+  screen.getByText(/A profile lets one device, like a laptop or phone, connect to this VPN\./);
   expect(screen.queryByRole('table')).toBeNull();
-  const links = screen.getAllByRole('link');
-  expect(links.some((a) => a.getAttribute('href') === '/new')).toBe(true);
+  expect(screen.getByRole('link', { name: 'New profile' }).getAttribute('href')).toBe('/new');
 });
 
 test('the list is not a tab stop when nothing scrolls', () => {
   show([alice]);
   expect(screen.getByRole('region').hasAttribute('tabindex')).toBe(false);
+});
+
+// ---- the status strip ----
+
+const UP: VpnStatus = { interface: 'wg0', up: true, endpoint: 'vpn.example.com:51820', public_key: 'k' };
+
+function strip(status: VpnStatus, profiles: Profile[] | null) {
+  return render(<StatusStrip status={status} profiles={profiles} now={NOW} />).container;
+}
+
+test('the status strip says the VPN is on, who is connected, and the endpoint', () => {
+  const box = strip(UP, [alice, bob, carol]);
+  const text = box.textContent?.replace(/\s+/g, ' ');
+  expect(text).toContain('VPN on');
+  expect(text).toContain('1 connected now'); // only carol: alice was 5 minutes ago
+  expect(text).toContain('3 profiles');
+  expect(text).toContain('vpn.example.com:51820');
+});
+
+test('the status strip counts in the singular', () => {
+  const text = strip(UP, [carol]).textContent;
+  expect(text).toContain('1 profile');
+  expect(text).not.toContain('1 profiles');
+});
+
+test('the status strip says when the VPN is off', () => {
+  const text = strip({ ...UP, up: false }, [alice]).textContent;
+  expect(text).toContain('VPN off');
+  expect(text).toContain("Profiles can't connect");
+  expect(text).not.toContain('VPN on');
+});
+
+test('the status strip leaves the counts out when the list failed', () => {
+  const text = strip(UP, null).textContent;
+  expect(text).toContain('VPN on');
+  expect(text).not.toContain('connected now');
 });

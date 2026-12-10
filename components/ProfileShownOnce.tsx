@@ -1,13 +1,14 @@
 'use client';
-// A new profile, shown once: download, QR code and text. Nothing here is
-// saved, and we make sure it can't come back: Back to profiles replaces this
-// history entry, and the profile is wiped when the page is left or restored
-// from the browser's back/forward cache.
+// A new profile, shown once: download, QR code, setup steps and text. Nothing
+// here is saved, and we make sure it can't come back: Back to profiles
+// replaces this history entry, and the profile is wiped when the page is left
+// or restored from the browser's back/forward cache.
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { Button, Text } from '@quarantineal/ui';
+import { Check, Download } from 'lucide-react';
 import { leaveTo } from '../lib/leave';
-import { LinkButton, Notice } from './ui';
+import { CopyButton } from './CopyButton';
+import { buttonClass, Icon, LinkButton, Notice } from './ui';
 
 export function ProfileShownOnce({ name, config, qrSvg }: { name: string; config: string; qrSvg: string }) {
   const [href, setHref] = useState<string>();
@@ -47,50 +48,90 @@ export function ProfileShownOnce({ name, config, qrSvg }: { name: string; config
 
   if (wiped) {
     return (
-      <section className="shown-once">
+      <section className="card shown-once">
         <p>This profile is no longer shown. If you didn&apos;t save it, revoke it and make a new one.</p>
-        <LinkButton href="/" variant="secondary" plain>
-          Back to profiles
-        </LinkButton>
+        <div>
+          <LinkButton href="/" variant="secondary" plain>
+            Back to profiles
+          </LinkButton>
+        </div>
       </section>
     );
   }
 
   return (
     <section className="shown-once reveal" aria-labelledby="shown-once-title">
-      <Text variant="headingMd" render="h2" id="shown-once-title" tabIndex={-1} ref={headingRef}>
-        {`Profile ${name} is ready`}
-      </Text>
-      <Notice tone="warning">This is the only time this profile is shown.</Notice>
-      <p className="muted">Download it or scan the QR code now. If you lose it, revoke it and make a new one.</p>
+      <div className="ready">
+        <span className="ready-icon">
+          <Icon icon={Check} size={20} />
+        </span>
+        <h2 className="ready-title" id="shown-once-title" tabIndex={-1} ref={headingRef}>
+          {`${name} is ready`}
+        </h2>
+      </div>
+      <Notice
+        tone="warning"
+        detail="Download it or scan the QR code now. If you lose it, revoke it and make a new one."
+      >
+        This is the only time this profile is shown.
+      </Notice>
 
-      {href && (
-        <div className="shown-once-actions">
-          <Button render={<a href={href} download={`${name}.conf`} />} role="link" className="press">
-            {`Download ${name}.conf`}
-          </Button>
+      {/* On phones: download first, then the QR, then the steps. From 640 px: QR left, steps and buttons right. */}
+      <div className="setup">
+        {href && (
+          <div className="setup-actions">
+            <a href={href} download={`${name}.conf`} className={buttonClass('primary')}>
+              <Icon icon={Download} />
+              {`Download ${name}.conf`}
+            </a>
+            <CopyButton text={config} />
+          </div>
+        )}
+
+        {qrSvg && (
+          <figure className="card qr-card">
+            {/* The SVG comes from the qrcode package on our server, not from user text. */}
+            <div className="qr" role="img" aria-label={`QR code for ${name}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
+            <figcaption className="meta">Scan with the WireGuard app</figcaption>
+          </figure>
+        )}
+
+        <div className="setup-steps">
+          <h3 className="section-title">Set it up</h3>
+          <ol className="steps">
+            {/* Each step's text sits in one span: the li is a grid (number, text). */}
+            <li>
+              <span>
+                {/* A new tab: leaving this page wipes the profile. */}
+                Install{' '}
+                <a href="https://www.wireguard.com/install/" target="_blank" rel="noopener noreferrer">
+                  WireGuard
+                </a>{' '}
+                on the device.
+              </span>
+            </li>
+            <li>
+              <span>Scan the QR code on your phone, or download the file on a computer and import it.</span>
+            </li>
+            <li>
+              <span>Turn the tunnel on.</span>
+            </li>
+          </ol>
         </div>
-      )}
-
-      {qrSvg && (
-        <figure className="qr-figure">
-          {/* The SVG comes from the qrcode package on our server, not from user text. */}
-          <div className="qr" role="img" aria-label={`QR code for ${name}`} dangerouslySetInnerHTML={{ __html: qrSvg }} />
-          <figcaption className="muted">Scan it with the WireGuard app on another device.</figcaption>
-        </figure>
-      )}
-
-      <div className="config">
-        <Text variant="bodySm" render="h3" margin={0}>
-          Profile text
-        </Text>
-        <pre>{config}</pre>
       </div>
 
+      {/* Closed by default, so the private key isn't on screen unless someone asks. */}
+      <details className="profile-text">
+        <summary>Show profile text</summary>
+        <pre>{config}</pre>
+      </details>
+
       {/* A real href for when JavaScript is off; with it, we replace history instead. */}
-      <LinkButton href="/" variant="secondary" plain onClick={backToList}>
-        Back to profiles
-      </LinkButton>
+      <div>
+        <LinkButton href="/" variant="secondary" plain onClick={backToList}>
+          Back to profiles
+        </LinkButton>
+      </div>
     </section>
   );
 }

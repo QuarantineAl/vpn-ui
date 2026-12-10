@@ -1,13 +1,29 @@
 'use client';
 // The New profile form. After saving, it swaps itself for the profile (shown once).
 import { useActionState, useId, useRef, useState, type FormEvent } from 'react';
-import { Button } from '@quarantineal/ui';
+import { Check, Globe, Loader2, Server, type LucideIcon } from 'lucide-react';
 import { createProfile, type CreateState } from '../app/new/actions';
 import { NAME_PATTERN } from '../lib/names';
+import type { Kind } from '../lib/vpnApi';
 import { ProfileShownOnce } from './ProfileShownOnce';
-import { LinkButton, Notice } from './ui';
+import { buttonClass, Icon, LinkButton, Notice } from './ui';
 
 const NAME_HINT = 'a-z, 0-9 and -, up to 32 characters';
+
+const KINDS: { value: Kind; title: string; text: string; icon: LucideIcon }[] = [
+  {
+    value: 'internet-only',
+    title: 'Internet only',
+    text: "The internet and your organization's websites. Nothing else on the server.",
+    icon: Globe,
+  },
+  {
+    value: 'full',
+    title: 'Full',
+    text: "Also the server's internal services, like the database, and the network the server is on.",
+    icon: Server,
+  },
+];
 
 export function NewProfileForm() {
   const [state, action, pending] = useActionState<CreateState, FormData>(createProfile, { status: 'idle' });
@@ -36,7 +52,7 @@ export function NewProfileForm() {
   const kind = state.status === 'error' ? state.kind : 'internet-only';
 
   return (
-    <form action={action} onSubmit={onSubmit} noValidate className="form" aria-busy={pending}>
+    <form action={action} onSubmit={onSubmit} noValidate className="card form" aria-busy={pending}>
       {state.status === 'error' && <Notice tone="error">{state.message}</Notice>}
 
       <div className="field">
@@ -67,26 +83,31 @@ export function NewProfileForm() {
 
       <fieldset className="field">
         <legend>Kind</legend>
-        <label className="choice">
-          <input type="radio" name="kind" value="internet-only" defaultChecked={kind === 'internet-only'} />
-          <span>
-            <span className="choice-title">Internet only</span>
-            <span className="muted">The internet and your organization&apos;s websites. Nothing else on the server.</span>
-          </span>
-        </label>
-        <label className="choice">
-          <input type="radio" name="kind" value="full" defaultChecked={kind === 'full'} />
-          <span>
-            <span className="choice-title">Full</span>
-            <span className="muted">Also the server&apos;s internal services, like the database, and the network the server is on.</span>
-          </span>
-        </label>
+        <div className="choices">
+          {KINDS.map((k) => (
+            // The radio is real (keyboard, forms, screen readers); it is just drawn as the whole card.
+            <label key={k.value} className="choice">
+              <input type="radio" name="kind" value={k.value} defaultChecked={kind === k.value} className="choice-input" />
+              <span className="choice-icon">
+                <Icon icon={k.icon} size={20} />
+              </span>
+              <span className="choice-text">
+                <span className="choice-title">{k.title}</span>
+                <span className="choice-desc">{k.text}</span>
+              </span>
+              <span className="choice-check">
+                <Icon icon={Check} />
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       <div className="form-actions">
-        <Button render="button" type="submit" disabled={pending} className="press">
+        <button type="submit" disabled={pending} className={buttonClass('primary')}>
+          {pending && <Icon icon={Loader2} className="spin" />}
           {pending ? 'Making profile…' : 'Make profile'}
-        </Button>
+        </button>
         <LinkButton href="/" variant="secondary">
           Cancel
         </LinkButton>

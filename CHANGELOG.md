@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+A cleaner, more polished look: app bar, VPN status, online dots, setup steps, copy button.
+
 ## 0.1.0
 
 First release.

@@ -1,7 +1,7 @@
 // The revoke confirm page: names the profile before anything happens.
 import { ProfileSummary } from '../../../components/ProfileSummary';
 import { RevokeForm } from '../../../components/RevokeForm';
-import { LinkButton, Notice, PageHeader } from '../../../components/ui';
+import { BackLink, Card, LinkButton, Notice } from '../../../components/ui';
 import { requireEmail } from '../../../lib/identity';
 import { errorMessage } from '../../../lib/messages';
 import { NAME_PATTERN } from '../../../lib/names';
@@ -37,23 +37,33 @@ export default async function RevokePage({ params }: { params: Promise<{ name: s
   if (!profile) {
     return (
       <main className="page page-narrow">
-        <PageHeader title="Revoke a profile" />
-        <Notice tone="error">{error ?? `No profile named ${name}`}</Notice>
-        <div>
-          <LinkButton href="/" variant="secondary">
-            Back to profiles
-          </LinkButton>
+        <div className="page-head">
+          <BackLink />
         </div>
+        <Card className="stack">
+          <h1 className="page-title">Revoke a profile</h1>
+          <Notice tone="error">{error ?? `No profile named ${name}`}</Notice>
+          <div>
+            <LinkButton href="/" variant="secondary">
+              Back to profiles
+            </LinkButton>
+          </div>
+        </Card>
       </main>
     );
   }
 
   return (
     <main className="page page-narrow">
-      <PageHeader title={`Revoke ${profile.name}?`} />
-      <ProfileSummary profile={profile} />
-      <p>Devices using it lose access right away.</p>
-      <RevokeForm name={profile.name} />
+      <div className="page-head">
+        <BackLink />
+      </div>
+      <Card className="stack">
+        <h1 className="page-title">{`Revoke ${profile.name}?`}</h1>
+        <ProfileSummary profile={profile} now={Math.floor(Date.now() / 1000)} />
+        <p>Devices using it lose access right away. This can&apos;t be undone.</p>
+        <RevokeForm name={profile.name} />
+      </Card>
     </main>
   );
 }

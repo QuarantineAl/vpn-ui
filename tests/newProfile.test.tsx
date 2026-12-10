@@ -142,6 +142,17 @@ test('on success the form is replaced by the profile, shown once', async () => {
 
 // ---- shown once ----
 
+function showOnce() {
+  URL.createObjectURL = vi.fn(() => 'blob:fake');
+  URL.revokeObjectURL = vi.fn();
+  return render(
+    <Provider>
+      <ProfileShownOnce name="alice" config={CONFIG} qrSvg="<svg></svg>" />
+    </Provider>,
+  );
+}
+
+
 test('ProfileShownOnce shows the QR, the text and a download', async () => {
   let blob: Blob | undefined;
   URL.createObjectURL = vi.fn((b: Blob) => {
@@ -156,6 +167,9 @@ test('ProfileShownOnce shows the QR, the text and a download', async () => {
   );
   expect(screen.getByRole('img', { name: /QR code/ }).querySelector('svg')).not.toBeNull();
   expect(container.querySelector('pre')?.textContent).toBe(CONFIG);
+  // The key stays out of sight until someone asks for it.
+  expect(container.querySelector('details')?.open).toBe(false);
+  expect(container.querySelector('details pre')).not.toBeNull();
   const download = screen.getByRole('link', { name: /Download alice\.conf/ });
   expect(download.getAttribute('download')).toBe('alice.conf');
   await waitFor(() => expect(download.getAttribute('href')).toBe('blob:fake'));
@@ -171,6 +185,57 @@ test('ProfileShownOnce says it is shown only once', () => {
     </Provider>,
   );
   screen.getByText('This is the only time this profile is shown.');
+  screen.getByRole('heading', { name: 'alice is ready' });
+});
+
+test('ProfileShownOnce explains how to set it up', () => {
+  showOnce();
+  screen.getByRole('heading', { name: 'Set it up' });
+  const install = screen.getByRole('link', { name: /WireGuard/ });
+  expect(install.getAttribute('href')).toBe('https://www.wireguard.com/install/');
+  // Leaving this page wipes the profile, so the install page opens in a new tab.
+  expect(install.getAttribute('target')).toBe('_blank');
+  screen.getByText('Turn the tunnel on.');
+  screen.getByText('Scan with the WireGuard app');
+});
+
+test('Copy text copies the profile, says Copied, then goes back', async () => {
+  vi.useFakeTimers();
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  try {
+    showOnce();
+    const button = screen.getByRole('button', { name: 'Copy text' });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(writeText).toHaveBeenCalledWith(CONFIG);
+    expect(button.getAttribute('data-state')).toBe('copied');
+    expect(button.textContent).toContain('Copied');
+    // Announced through a live region, not only the button's label.
+    expect(screen.getAllByRole('status').some((el) => el.textContent?.startsWith('Copied'))).toBe(true);
+    await act(async () => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(button.getAttribute('data-state')).toBe('idle');
+    expect(button.textContent).toContain('Copy text');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('Copy text says so when the clipboard refuses', async () => {
+  const writeText = vi.fn(async () => {
+    throw new Error('denied');
+  });
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  showOnce();
+  const button = screen.getByRole('button', { name: 'Copy text' });
+  await act(async () => {
+    fireEvent.click(button);
+  });
+  expect(button.getAttribute('data-state')).toBe('failed');
+  expect(button.textContent).toContain('Copy failed');
 });
 
 test('ProfileShownOnce links back to the list', () => {
@@ -185,16 +250,6 @@ test('ProfileShownOnce links back to the list', () => {
 });
 
 // ---- the key must not come back ----
-
-function showOnce() {
-  URL.createObjectURL = vi.fn(() => 'blob:fake');
-  URL.revokeObjectURL = vi.fn();
-  return render(
-    <Provider>
-      <ProfileShownOnce name="alice" config={CONFIG} qrSvg="<svg></svg>" />
-    </Provider>,
-  );
-}
 
 test('Back to profiles replaces the history entry, so Back cannot return to it', () => {
   showOnce();
@@ -218,6 +273,7 @@ test('a page restored from the back/forward cache no longer shows the profile', 
   expect(container.querySelector('pre')).toBeNull();
   expect(container.textContent).not.toContain('PrivateKey');
   expect(screen.queryByRole('link', { name: /Download/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /Copy/ })).toBeNull();
 });
 
 test('leaving the page clears the profile first', () => {
@@ -237,4 +293,5 @@ test('without JavaScript there is no dead Download link', () => {
   expect(html).toContain('PrivateKey');
   expect(html).not.toContain('Download alice.conf');
   expect(html).not.toContain('download=');
+  expect(html).not.toContain('Copy text');
 });
