@@ -3,7 +3,7 @@ import { lastSeen } from '../lib/format';
 import type { Profile } from '../lib/vpnApi';
 import { KindPill } from './ui';
 
-export function ProfileSummary({ profile, now }: { profile: Profile; now: number }) {
+export function ProfileSummary({ profile, now, online }: { profile: Profile; now: number; online?: boolean }) {
   return (
     <dl className="summary">
       <div>
@@ -22,7 +22,7 @@ export function ProfileSummary({ profile, now }: { profile: Profile; now: number
       </div>
       <div>
         <dt>Last seen</dt>
-        <dd>{lastSeen(profile.last_handshake, now)}</dd>
+        <dd>{lastSeen(profile.last_handshake, now, online)}</dd>
       </div>
     </dl>
   );
