@@ -23,6 +23,7 @@ export function LinkButton({
   icon,
   label,
   plain = false,
+  prefetch,
   onClick,
 }: {
   href: string;
@@ -33,6 +34,8 @@ export function LinkButton({
   label?: string;
   // A full page load instead of Next's client-side navigation.
   plain?: boolean;
+  // false: don't load the target ahead of time (it costs an engine call).
+  prefetch?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const props = { href, onClick, 'aria-label': label, className: buttonClass(variant) };
@@ -42,7 +45,7 @@ export function LinkButton({
       {children}
     </>
   );
-  return plain ? <a {...props}>{content}</a> : <Link {...props}>{content}</Link>;
+  return plain ? <a {...props}>{content}</a> : <Link {...props} prefetch={prefetch}>{content}</Link>;
 }
 
 // "< Profiles" above a page title. A full page load on purpose: leaving the

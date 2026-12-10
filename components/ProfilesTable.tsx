@@ -92,6 +92,8 @@ export function ProfilesTable({
                     href={`/revoke/${encodeURIComponent(p.name)}`}
                     variant="quiet-danger"
                     label={`Revoke ${p.name}`}
+                    // Each revoke page asks the engine; don't load one per row on every refresh.
+                    prefetch={false}
                   >
                     Revoke
                   </LinkButton>
