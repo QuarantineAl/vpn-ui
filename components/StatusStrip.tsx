@@ -1,7 +1,7 @@
 // One line under the Profiles header: is the VPN up, who is connected now,
 // how many profiles, and the address devices connect to.
 import type { ReactNode } from 'react';
-import { isOnline } from '../lib/format';
+import { profileOnline } from '../lib/format';
 import type { Profile, VpnStatus } from '../lib/vpnApi';
 import { Dot } from './ui';
 
@@ -21,7 +21,7 @@ export function StatusStrip({
 }) {
   const items: ReactNode[] = [];
   if (profiles) {
-    const count = connected ? connected.length : profiles.filter((p) => isOnline(p.last_handshake, now)).length;
+    const count = profiles.filter((p) => profileOnline(p, now, connected)).length;
     items.push(`${count} connected now`, plural(profiles.length, 'profile', 'profiles'));
   }
   if (status.endpoint) items.push(<code key="endpoint">{status.endpoint}</code>);

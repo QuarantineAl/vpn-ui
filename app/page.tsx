@@ -21,12 +21,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   // Only echo something that looks like a profile name.
   const removedName = typeof removed === 'string' && NAME_PATTERN.test(removed) ? removed : null;
 
+  // Taken before asking the engine: presence orders samples by when they were asked for.
+  const now = Math.floor(Date.now() / 1000);
   const [list, state] = await Promise.allSettled([listProfiles(), getStatusOnce()]);
   const profiles: Profile[] | null = list.status === 'fulfilled' ? list.value : null;
   const status: VpnStatus | null = state.status === 'fulfilled' ? state.value : null;
   const listError = list.status === 'rejected' ? errorMessage(list.reason) : null;
   const statusError = state.status === 'rejected' ? errorMessage(state.reason) : null;
-  const now = Math.floor(Date.now() / 1000);
   const connected = profiles ? connectedNow(profiles, now) : undefined;
 
   return (

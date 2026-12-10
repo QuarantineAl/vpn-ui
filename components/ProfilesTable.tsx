@@ -4,7 +4,7 @@
 // with the same cells, so there is one source of data and one markup.
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, KeyRound, Plus } from 'lucide-react';
-import { humanBytes, isOnline, lastSeen, shortDate } from '../lib/format';
+import { humanBytes, lastSeen, profileOnline, shortDate } from '../lib/format';
 import type { Profile } from '../lib/vpnApi';
 import { Dot, Icon, KindPill, LinkButton } from './ui';
 
@@ -66,7 +66,7 @@ export function ProfilesTable({
         </thead>
         <tbody>
           {profiles.map((p) => {
-            const online = connected ? connected.includes(p.name) : isOnline(p.last_handshake, now);
+            const online = profileOnline(p, now, connected);
             return (
               <tr key={p.name}>
                 <th scope="row" className="cell-name">

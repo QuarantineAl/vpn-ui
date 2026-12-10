@@ -52,6 +52,23 @@ test('the confirm page names the profile and says what happens', async () => {
   expect(screen.getByRole('link', { name: 'Cancel' }).getAttribute('href')).toBe('/');
 });
 
+test('the confirm page does not call a device that went quiet Online', async () => {
+  const { connectedNow } = await import('../lib/presence');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  try {
+    const seen = Math.floor(Date.now() / 1000) + 1000; // later than any earlier test's sample
+    vi.setSystemTime((seen + 100) * 1000);
+    const quiet = { ...alice, last_handshake: seen + 80, rx_bytes: 500 };
+    vi.mocked(listProfiles).mockResolvedValue([quiet]);
+    connectedNow([quiet], seen); // seen 100 s ago, no bytes since
+    await show('alice');
+    expect(screen.queryByText('Online')).toBeNull();
+    screen.getByText('just now');
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test('an unknown name says so', async () => {
   await show('bob');
   screen.getByText('No profile named bob');

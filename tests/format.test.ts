@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { endpointHost, humanAge, humanBytes, isOnline, lastSeen, shortDate } from '../lib/format';
+import { endpointHost, humanAge, humanBytes, isOnline, lastSeen, profileOnline, shortDate } from '../lib/format';
 
 // The number and its unit are joined by a no-break space, so they never wrap apart.
 const nb = (s: string) => s.replace(' ', ' ');
@@ -62,4 +62,13 @@ test('endpointHost drops the port', () => {
   expect(endpointHost('vpn.example.com')).toBe('vpn.example.com');
   expect(endpointHost('[2001:db8::1]:51820')).toBe('2001:db8::1');
   expect(endpointHost('')).toBe('');
+});
+
+test('profileOnline uses the connected list when there is one, else the handshake', () => {
+  const now = 1_800_000_000;
+  const p = { name: 'phone', last_handshake: now - 30 };
+  expect(profileOnline(p, now)).toBe(true);
+  expect(profileOnline(p, now, [])).toBe(false);
+  expect(profileOnline(p, now, ['phone'])).toBe(true);
+  expect(profileOnline({ ...p, last_handshake: now - 600 }, now)).toBe(false);
 });
